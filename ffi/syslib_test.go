@@ -23,7 +23,7 @@ func systemConvention() types.CallingConvention {
 // supported platform is added once and every test runs on it.
 
 // systemLibC returns the C library: puts, strlen, abs, snprintf, printf.
-func systemLibC(t *testing.T) string {
+func systemLibC(t testing.TB) string {
 	t.Helper()
 	switch runtime.GOOS {
 	case "linux":
