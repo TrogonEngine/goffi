@@ -23,19 +23,23 @@ const maxCallbacks = 2000
 
 // callbacks holds the global callback registry.
 var callbacks struct {
-	mu    sync.Mutex
-	funcs [maxCallbacks]reflect.Value
-	fast  [maxCallbacks]fastPathFunc // direct call for a fast-path signature, else nil
-	count int
+	mu       sync.Mutex
+	funcs    [maxCallbacks]reflect.Value
+	fast     [maxCallbacks]fastPathFunc // direct call for a fast-path signature, else nil
+	closures [maxCallbacks]*closure
+	count    int
 }
 
 // callbackArgs represents the argument block passed from assembly to callbackWrap.
 // ARM64 AAPCS64 layout: D0-D7 (float), X0-X7 (integer)
 type callbackArgs struct {
-	_      structs.HostLayout
-	index  uintptr        // Callback index (0-1999)
-	args   unsafe.Pointer // Pointer to register/stack argument block
-	result uintptr        // Return value from Go callback
+	_       structs.HostLayout
+	index   uintptr        // Callback index (0-1999)
+	args    unsafe.Pointer // Pointer to register/stack argument block
+	result  uintptr        // X0 on return
+	result2 uintptr        // X1 on return: a struct's second word
+	fresult [4]uintptr     // V0-V3 on return (low 64 bits): float, double, HFA elements
+	sret    uintptr        // X8 on entry: where a struct result over 16 bytes goes
 }
 
 // NewCallback registers a Go function as a C callback and returns a function pointer.
@@ -57,6 +61,12 @@ func newCallback(fn any, fast bool) uintptr {
 
 	typ := val.Type()
 	validateCallbackSignature(typ)
+	// A signature with a struct is decoded from descriptors of its Go types,
+	// with the call path's AAPCS64 placement (see closure_arm64.go).
+	var cl *closure
+	if hasStruct(typ) {
+		cl = reflectClosure(val)
+	}
 
 	callbacks.mu.Lock()
 	defer callbacks.mu.Unlock()
@@ -68,11 +78,12 @@ func newCallback(fn any, fast bool) uintptr {
 	idx := callbacks.count
 	callbacks.funcs[idx] = val
 	callbacks.fast[idx] = nil
-	if fast {
+	if fast && cl == nil {
 		// Fast-path signatures have at most 8 integer and 8 float scalar
 		// arguments, so all of them are in the saved registers.
 		callbacks.fast[idx] = newFastCallback(fn, val)
 	}
+	callbacks.closures[idx] = cl
 	callbacks.count++
 
 	return trampolineEntryAddr(idx)
@@ -89,13 +100,9 @@ func validateCallbackSignature(typ reflect.Type) {
 			reflect.Uintptr, reflect.Float32, reflect.Float64,
 			reflect.Pointer, reflect.UnsafePointer, reflect.Bool:
 			// Valid types
+		case reflect.Struct:
+			checkCallbackStruct(argType)
 		default:
-			// Struct arguments land here. The amd64 dispatcher classifies
-			// aggregates (System V eightbytes); the arm64 one has no AAPCS64
-			// equivalent yet, so the signature is rejected up front rather
-			// than silently misread. See docs/CALLBACK_ABI.md -- it describes
-			// what the implementation needs and how to test it, and the
-			// pointer workaround for callers.
 			panic("ffi: unsupported callback argument type: " + argType.Kind().String())
 		}
 	}
@@ -112,6 +119,8 @@ func validateCallbackSignature(typ reflect.Type) {
 			reflect.Uintptr, reflect.Float32, reflect.Float64,
 			reflect.Pointer, reflect.UnsafePointer, reflect.Bool:
 			// Valid return types
+		case reflect.Struct:
+			checkCallbackStruct(retType)
 		default:
 			panic("ffi: unsupported callback return type: " + retType.Kind().String())
 		}
@@ -155,9 +164,15 @@ func callbackWrap(a *callbackArgs) {
 	callbacks.mu.Lock()
 	fn := callbacks.funcs[a.index]
 	fast := callbacks.fast[a.index]
+	cl := callbacks.closures[a.index]
 	callbacks.mu.Unlock()
+	if cl != nil {
+		closureWrap(a, cl)
+		return
+	}
 	if fast != nil {
 		fast(a)
+		a.fresult[0] = a.result
 		return
 	}
 
@@ -260,6 +275,9 @@ func callbackWrap(a *callbackArgs) {
 		case reflect.Float64:
 			a.result = uintptr(math.Float64bits(ret.Float()))
 		}
+		// The dispatcher loads X0 and D0: the caller reads the one its type
+		// uses, and v0-v7 need not be preserved.
+		a.fresult[0] = a.result
 	}
 }
 
