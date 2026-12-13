@@ -50,19 +50,19 @@ CI runs `TestLibffiRandom` with 20,000 cases on the Linux amd64 and arm64 runner
 
 `internal/libffisuite` runs libffi's test suite (`testdata/libffi`: `libffi.call`, `libffi.closures` and `libffi.bhaible` from libffi commit 1a4d0e1, unmodified, MIT) against goffi. `shim/` implements the libffi API the tests use (`ffi_prep_cif`, `ffi_call`, closures, `ffi_get_struct_offsets`) on top of goffi, so each test's calls and closures go through goffi, and the test's own checks and expected output decide the result. Like libffi's, those checks compare with the C compiler: each function is also called directly.
 
-Results on Linux amd64, the same on this branch and on `main`:
+Linux amd64 results with the combined descriptor and callback changes in TrogonEngine/goffi
 
 | Result | Cases |
 |---|---|
-| Pass | 261 |
+| Pass | 334 |
 | Fail | 0 |
-| Differ from libffi by design | 3: a `void` type of size 0, a 1 GiB struct result, struct nesting past libffi's cap |
-| Unsupported by goffi | 85: 71 closures returning a struct, 13 `long double`, 1 closure taking an over-aligned struct |
+| Differ from libffi by design | 1 case involving a 1 GiB struct result |
+| Unsupported by goffi | 14 cases involving `long double` (13) or a closure taking an over-aligned struct (1) |
 | Skipped | 39: other architectures, libffi's raw and call-plan APIs, its closure allocator, vector types |
 
-The first difference in `err_bad_size` depends on the ABI. Linux arm64 passes the 1 GiB struct indirectly, so the argument check fails first. On Linux amd64 the argument exceeds the stack limit and the result check fails first. The runner requires the earlier wrapping layout to have been rejected in both cases.
+The difference in `err_bad_size` depends on the ABI. Linux arm64 passes the 1 GiB struct indirectly, so the argument check fails first. On Linux amd64 the argument exceeds the stack limit and the result check fails first. The runner requires the earlier wrapping layout to have been rejected in both cases.
 
-The 388 cases are 227 test files plus bhaible's two files, which run one case at a time (161 cases), as libffi runs them. The suite found no goffi bug: those were in packed, array and padding layouts, which libffi's tests don't cover. Breaking goffi's two-register `double` struct return on purpose made 9 of its tests fail. With struct results for Unix amd64 callbacks (#155), the 71 closure tests that return a struct pass too: 332 pass and none fail.
+The 388 cases are 227 test files plus bhaible's two files, which run one case at a time (161 cases), as libffi runs them. The suite found no goffi bug: those were in packed, array and padding layouts, which libffi's tests don't cover. Breaking goffi's two-register `double` struct return on purpose made 9 of its tests fail. All 71 closure tests that return a struct pass with the Unix amd64 callback changes (#155).
 
 It needs cgo and a C compiler (not libffi), runs on Linux amd64 and arm64, and builds only with `-tags goffi_libffisuite`. Everything runs in one program built with the internal linker (#72), each test in its own process.
 
@@ -99,7 +99,7 @@ GOFFI_LIBFFI_ONLY=struct_overaligned,test-call CGO_ENABLED=1 go test -tags goffi
 | Struct arguments and results of any size | | supported |
 | Variadic functions | `PrepareVariadicCallInterface` with promoted types after the `...` | supported; Windows arm64: a struct aligned to more than 8 bytes after the `...` goes where MSVC's `va_arg` reads it, which clang's doesn't (not checked) |
 | Callbacks with scalar and struct arguments | `NewCallback` with Go types | supported; Windows: no `float`/`double` |
-| Callbacks returning a struct | | **not supported**: `NewCallback` panics |
+| Callbacks returning a struct | `NewCallback` or `NewClosure` | supported on Unix amd64 and arm64 |
 | `long double`, `_Complex`, `__int128`, unions | no descriptor | **not supported** |
 
 goffi rejects a descriptor that no C type has, with an error rather than a crash: a `nil` or `void` argument, an invalid kind, a size that isn't its kind's or a multiple of it, a struct smaller than its members, an alignment that isn't a power of two, and (with #147) structs that contain themselves or nest more than 256 deep.
@@ -108,12 +108,12 @@ goffi rejects a descriptor that no C type has, with an error rather than a crash
 
 | Platform | Limit | Error |
 |---|---|---|
-| Linux, macOS, BSD arm64 | 56 bytes of stack arguments (7 words) | `ErrTooManyArguments` |
+| Linux, macOS, BSD arm64 | 64 KiB of stack arguments | `ErrTooManyArguments` |
 | Windows amd64 | 42 argument slots (registers and stack) | `ErrTooManyArguments` |
 | System V amd64 | 64 KiB of stack arguments | error from `PrepareCallInterface` |
 | All | 2000 callbacks for the life of the program | `NewCallback` panics |
 
-## Results
+## Historical compiler results before callback struct returns
 
 Generated with `GOFFI_ABI_REPORT`. clang gives the same numbers as gcc on Linux amd64. The other platforms' results come from their CI runs.
 
