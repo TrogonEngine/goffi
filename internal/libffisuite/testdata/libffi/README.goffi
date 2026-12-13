@@ -1,8 +1,6 @@
-These are libffi's own tests, from https://github.com/libffi/libffi at
-commit 1a4d0e1 (master, 2026-12-07), unmodified: the C sources of
-testsuite/libffi.call, testsuite/libffi.closures and testsuite/libffi.bhaible.
-libffi is MIT-licensed; see LICENSE in this directory.
+The unmodified libffi.call, libffi.closures and libffi.bhaible tests come from
+https://github.com/libffi/libffi/commit/1a4d0e1 (MIT, see LICENSE).
+To refresh, copy those suites from one commit and test the goffi shim
+from the repository root on Linux amd64 or arm64.
 
-internal/libffisuite runs them against goffi: shim/ implements the libffi
-API on top of goffi, so the tests compile unchanged. To update, copy the
-same files from a newer libffi commit and rerun TestLibffiSuite.
+CGO_ENABLED=1 go test -tags goffi_libffisuite -run TestLibffiSuite ./internal/libffisuite
