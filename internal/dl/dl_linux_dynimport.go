@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build linux && !android && !(cgo && goffi_cgo_dl) && !goffi_static
+//go:build linux && !android && !(cgo && !goffi_dynimport) && !goffi_static
 
 package dl
 
 // Link to libdl.so.2 functions using cgo_import_dynamic, for the JMP stubs in
 // dl_stubs_unix.s and dl_stubs_arm64.s: the default profile, with or without
-// cgo. Only the internal linker resolves the stubs, so a CGO_ENABLED=1 build
-// that links externally (#72) needs -tags goffi_cgo_dl, under which
-// dl_linux_cgo.go calls dlopen through cgo instead.
+// CGO_ENABLED=0, or cgo under -tags goffi_dynimport. Only the internal linker
+// resolves the stubs (#72), so other cgo builds call dlopen through cgo
+// (dl_cgo.go).
 //
 // Note on glibc >= 2.34: libdl.so.2 is a stub (an empty .so with a versioned
 // symlink to libc.so.6). dlopen/dlsym/dlerror/dlclose all live in libc.so.6

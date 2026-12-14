@@ -1,4 +1,4 @@
-//go:build ((linux && !android && !(cgo && goffi_cgo_dl)) || darwin || freebsd || netbsd) && !goffi_static
+//go:build ((linux && !android && !(cgo && !goffi_dynimport)) || darwin || (freebsd && !(cgo && !goffi_dynimport)) || netbsd) && !goffi_static
 
 // OUR OWN Dlopen/Dlsym implementation - NO dependencies!
 // Uses runtime.cgocall approach similar to syscall6.

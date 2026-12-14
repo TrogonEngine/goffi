@@ -62,8 +62,8 @@ jobs:
   # Lint every other supported target. goffi is pure Go, so with
   # CGO_ENABLED=0 GOOS/GOARCH select exactly the files a build for that
   # target compiles; linux/amd64 with CGO_ENABLED=1 covers the cgo-only
-  # files, once in the default profile and once under -tags goffi_cgo_dl, which
-  # swaps the Linux dl stubs for the cgo bridge. A typecheck error makes golangci-lint exit non-zero, so a target
+  # files, once in the default profile (the cgo loader) and once under
+  # -tags goffi_dynimport, which keeps the dynamic-import stubs with cgo on. A typecheck error makes golangci-lint exit non-zero, so a target
   # that does not compile cannot pass as "0 issues". Android is linted in the
   # informational android-cross job.
   lint-targets:
@@ -74,7 +74,7 @@ jobs:
       matrix:
         include:
           - { goos: linux, goarch: amd64, cgo: '1' }
-          - { goos: linux, goarch: amd64, cgo: '1', tags: goffi_cgo_dl }
+          - { goos: linux, goarch: amd64, cgo: '1', tags: goffi_dynimport }
           - { goos: linux, goarch: arm64, cgo: '0' }
           - { goos: darwin, goarch: amd64, cgo: '0' }
           - { goos: darwin, goarch: arm64, cgo: '0' }

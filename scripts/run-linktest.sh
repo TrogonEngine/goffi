@@ -20,12 +20,11 @@
 #   CGO_ENABLED=0, -tags nofakecgo     the documented workaround for goffi +
 #                                      purego without cgo (#22)
 #
-# On Linux the CGO_ENABLED=1 steps build with -tags goffi_cgo_dl: goffi's
-# default profile reaches dlopen through dynamic-import stubs that only the
-# internal linker resolves, and the tag swaps them for a cgo bridge. Two more
-# steps there pin each profile's link mode with the goffi-only program: a
-# default CGO_ENABLED=1 build links internally, and a goffi_cgo_dl one
-# externally.
+# On Linux and FreeBSD a CGO_ENABLED=1 build reaches dlopen through cgo, so
+# goffi links in every mode. Two more steps there pin each profile's link mode
+# with the goffi-only program: a default CGO_ENABLED=1 build links externally,
+# and a -tags goffi_dynimport one (the dynamic-import stubs, which only the
+# internal linker resolves) internally.
 #
 # Every step runs even if an earlier one fails; the script fails at the end.
 # Run from the repository root. Needs a C compiler ($CC, default cc/gcc).
@@ -90,17 +89,15 @@ if [ "$(go env GOOS)" = freebsd ]; then
 fi
 
 bridge=""
-if [ "$(go env GOOS)" = linux ]; then
-	bridge=goffi_cgo_dl
-fi
 
 go version
 go env GOOS GOARCH CC
 
-if [ "$(go env GOOS)" = linux ]; then
-	step "cgo=1 default profile, goffi only: links internally" links_goffi_only "" internal
-	step "cgo=1 -tags goffi_cgo_dl, goffi only: links externally" links_goffi_only goffi_cgo_dl external
-fi
+case "$(go env GOOS)" in linux | freebsd)
+	step "cgo=1 default profile, goffi only: links externally" links_goffi_only "" external
+	step "cgo=1 -tags goffi_dynimport, goffi only: links internally" links_goffi_only goffi_dynimport internal
+	;;
+esac
 step "cgo=1 default link, goffi + cgo package + purego" env CGO_ENABLED=1 go run "$(tags "$bridge")" .
 step "cgo=1 -linkmode=external, goffi + cgo package + purego" env CGO_ENABLED=1 go run "$(tags "$bridge")" -ldflags=-linkmode=external .
 step "cgo=1 -linkmode=external, goffi + cgo package" env CGO_ENABLED=1 go run "$(tags "$bridge" linktest_no_purego)" -ldflags=-linkmode=external .

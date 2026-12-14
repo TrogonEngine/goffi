@@ -44,6 +44,19 @@ echo "=> go test CGO_ENABLED=1"
 CGO_ENABLED=1 go test -count=1 -v ./... ||
 	failed="$failed CGO_ENABLED=1"
 
+# With cgo on, goffi loads libraries through cgo (internal/dl/dl_cgo.go), so
+# it links externally too (#72); -tags goffi_dynimport keeps the
+# dynamic-import stubs, which link only internally.
+echo "=> go test CGO_ENABLED=1 -linkmode=external"
+CGO_ENABLED=1 go test -count=1 -ldflags=-linkmode=external ./ffi/ ||
+	failed="$failed external-link"
+echo "=> go test CGO_ENABLED=1 -tags goffi_dynimport"
+CGO_ENABLED=1 go test -count=1 -tags goffi_dynimport ./ffi/ ||
+	failed="$failed goffi_dynimport"
+echo "=> link test: goffi next to purego and a cgo package (#72)"
+sh scripts/run-linktest.sh ||
+	failed="$failed linktest"
+
 # The race detector needs cgo; -race also enables checkptr (see the race
 # step in ci.yml). Go supports it on freebsd/amd64 only.
 race=""
@@ -58,4 +71,4 @@ if [ -n "$failed" ]; then
 	echo "FAIL:$failed"
 	exit 1
 fi
-echo "PASS: CGO_ENABLED=0, CGO_ENABLED=1$race"
+echo "PASS: CGO_ENABLED=0, CGO_ENABLED=1, external link, goffi_dynimport, link test$race"
