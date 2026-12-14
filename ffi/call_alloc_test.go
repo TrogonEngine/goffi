@@ -18,6 +18,7 @@ import (
 func TestCallDoesNotAllocate(t *testing.T) {
 	handle, err := LoadLibrary(systemLibC(t))
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary: %v", err)
 	}
 	defer FreeLibrary(handle)

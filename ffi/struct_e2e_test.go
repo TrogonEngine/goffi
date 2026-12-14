@@ -76,7 +76,9 @@ func TestMain(m *testing.M) {
 	}
 	code := m.Run()
 	if structTestLib != nil {
-		FreeLibrary(structTestLib)
+		if err := FreeLibrary(structTestLib); err != nil {
+			fmt.Fprintf(os.Stderr, "ffi tests: FreeLibrary(structtest): %v\n", err)
+		}
 	}
 	os.Exit(code)
 }

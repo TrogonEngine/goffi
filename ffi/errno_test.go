@@ -33,6 +33,7 @@ func TestCallFunctionCapturesErrno(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(%s) failed: %v", libName, err)
 	}
 	defer FreeLibrary(handle)
@@ -94,6 +95,7 @@ func TestCallFunctionZeroErrnoOnSuccess(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(%s) failed: %v", libName, err)
 	}
 	defer FreeLibrary(handle)
@@ -174,6 +176,7 @@ func BenchmarkCallFunctionErrnoOverhead(b *testing.B) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(b, err)
 		b.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)

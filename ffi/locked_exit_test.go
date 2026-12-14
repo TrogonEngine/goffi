@@ -35,6 +35,7 @@ func TestCallThenLockedExit(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(%s) failed: %v", libName, err)
 	}
 	defer FreeLibrary(handle)

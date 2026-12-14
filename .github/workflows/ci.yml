@@ -100,8 +100,6 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: ${{ matrix.cgo }}
-          # FreeBSD needs fakecgo compiled as std for //go:cgo_export_dynamic.
-          GOFLAGS: ${{ matrix.goos == 'freebsd' && '-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std' || '' }}
         with:
           version: latest
           args: --config=.golangci.yml --timeout=5m ${{ matrix.tags && format('--build-tags={0}', matrix.tags) || '' }}
@@ -176,6 +174,8 @@ jobs:
       #   builds the test binaries without running them).
       # - FreeBSD binaries must depend on libthr.so.3, not libpthread.so, which
       #   is only a development symlink (ships with FreeBSD-clibs-dev).
+      # - FreeBSD binaries must define environ and __progname in their dynamic
+      #   symbol table, which a plain build gets from internal/fakecgo's .syso.
       # - internal/fakecgo asserts the NetBSD stack_t/mutex/cond layouts at
       #   compile time, so vetting its tests for netbsd catches a drift.
       # goffi has no call path on these targets, but a program that imports
@@ -212,11 +212,19 @@ jobs:
       - name: FreeBSD test build and DT_NEEDED, NetBSD fakecgo layouts
         run: |
           for arch in amd64 arm64; do
-            GOOS=freebsd GOARCH=$arch go test -exec=/bin/true -count=1 \
-              -gcflags="github.com/go-webgpu/goffi/internal/fakecgo=-std" ./...
+            GOOS=freebsd GOARCH=$arch go test -exec=/bin/true -count=1 ./...
             bin="$RUNNER_TEMP/ffi-freebsd-$arch.test"
-            GOOS=freebsd GOARCH=$arch go test -c -o "$bin" \
-              -gcflags="github.com/go-webgpu/goffi/internal/fakecgo=-std" ./ffi
+            GOOS=freebsd GOARCH=$arch go test -c -o "$bin" ./ffi
+            # libc.so.7 resolves environ and __progname against the
+            # program's dynamic symbols; without them it does not start
+            # (internal/fakecgo/freebsd.go).
+            for s in environ __progname; do
+              if ! readelf -W --dyn-syms "$bin" | awk -v s="$s" '$8 == s && $7 != "UND"' | grep -q .; then
+                echo "❌ freebsd/$arch: $s is not defined in the dynamic symbol table"
+                readelf -W --dyn-syms "$bin"
+                exit 1
+              fi
+            done
             needed=$(readelf -d "$bin" | grep NEEDED)
             echo "freebsd/$arch:"
             echo "$needed"
@@ -664,6 +672,16 @@ jobs:
       - name: nofakecgo without a cgo runtime reports an error (Linux, cgo=0)
         if: runner.os == 'Linux' && matrix.cgo == '0'
         run: go run -tags nofakecgo ./internal/nofakecgocheck
+
+      # -tags goffi_static drops dynamic loading, and with cgo off there is no
+      # runtime.cgocall either. The whole suite still has to pass: the tests
+      # that need a library or a C call skip with the ErrStaticBuild they got
+      # (ffi/static_skip_static_test.go), and the static tests check that
+      # error. Windows has no static build; the tag changes nothing there.
+      - name: Run tests with -tags goffi_static (Linux, macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: go test -count=1 -tags goffi_static ./...
 
       - name: Display coverage summary
         shell: bash
@@ -1343,9 +1361,9 @@ jobs:
           echo "✅ Lint: PASSED (linux/amd64 + every other target via lint-targets)"
           echo "✅ Formatting: PASSED"
           echo "✅ Platform Matrix: PASSED (build, link and trampoline symbol per target)"
-          echo "   - full FFI: linux, darwin, windows, freebsd, netbsd (amd64 + arm64);"
-          echo "               runtime evidence per target: docs/PLATFORMS.md"
-          echo "   - reduced:  android/arm64 (no callbacks), windows/386 (loader only)"
+          echo "   - full FFI: linux, darwin, windows, freebsd, netbsd (amd64 + arm64),"
+          echo "               android/arm64 (preview); evidence: docs/PLATFORMS.md"
+          echo "   - reduced:  windows/386 (loader only)"
           echo "   - pending:  linux 386/arm/loong64/ppc64le/riscv64/s390x"
           echo "✅ purego coexistence: PASSED (-tags nofakecgo)"
           echo "✅ Tests: PASSED (CGO_ENABLED=0 and CGO_ENABLED=1)"

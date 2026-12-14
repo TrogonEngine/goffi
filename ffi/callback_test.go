@@ -893,6 +893,7 @@ func TestCallbackGrowStack(t *testing.T) {
 	if err := PrepareCallInterface(&cif, types.DefaultCall, u, []*types.TypeDescriptor{u}); err != nil {
 		t.Fatal(err)
 	}
+	skipIfStatic(t, checkCgoRuntime())
 	cb := NewCallback(func(arg uintptr) uintptr {
 		// About 2 MiB of stack growth, enough to force a copystack mid-call.
 		// growStack returns 0.
