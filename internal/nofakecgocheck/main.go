@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
 // Command nofakecgocheck loads libc, looks up strlen in the global scope and
-// calls a function pointer that did not come from GetSymbol. Built with
-// CGO_ENABLED=0 -tags nofakecgo and no other cgo runtime in the binary, all
-// three must return ffi.ErrNoCgoRuntime instead of the process dying in
-// runtime.cgocall. CI runs it that way.
+// calls a function pointer that did not come from GetSymbol, alone and in a
+// batch. Built with CGO_ENABLED=0 -tags nofakecgo and no other cgo runtime in
+// the binary, all four must return ffi.ErrNoCgoRuntime instead of the process
+// dying in runtime.cgocall. CI runs it that way.
 package main
 
 import (
@@ -43,7 +43,9 @@ func main() {
 		_, callErr = ffi.CallFunction(&cif, unsafe.Pointer(&notCode), nil, nil)
 	}
 	fmt.Println("CallFunction:", callErr)
-	for _, err := range []error{loadErr, symErr, callErr} {
+	batchErr := ffi.CallBatch([]ffi.BatchCall{{Fn: unsafe.Pointer(&notCode)}})
+	fmt.Println("CallBatch:", batchErr)
+	for _, err := range []error{loadErr, symErr, callErr, batchErr} {
 		if !errors.Is(err, ffi.ErrNoCgoRuntime) {
 			os.Exit(1)
 		}

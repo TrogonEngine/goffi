@@ -43,14 +43,22 @@ type BatchCall struct {
 // calls itself is moved to the heap by CallBatch's signature. The functions
 // may call back into Go, as with CallFunction.
 //
-// Platforms with a replay routine (amd64 and arm64 on Linux, Android, macOS,
-// FreeBSD, NetBSD and Windows) run the batch in one call. Elsewhere the
-// functions are called one at a time through CallFunction, with the same
-// result. CallBatch returns an error only when the platform cannot call C
-// at all.
+// Platforms with a replay routine (amd64 and arm64 on Linux, macOS, FreeBSD,
+// NetBSD and Windows, and arm64 on Android) run the batch in one call.
+// Elsewhere the functions are called one at a time through CallFunction, so
+// CallBatch returns the error CallFunction returns there
+// (types.ErrUnsupportedArchitecture on every such platform goffi builds for
+// today). CallBatch returns an error only when the platform cannot call C at
+// all, or when the binary has no cgo runtime to call it through
+// (ErrNoCgoRuntime, or ErrStaticBuild in a CGO_ENABLED=0 static build).
 func CallBatch(calls []BatchCall) error {
 	if len(calls) == 0 {
 		return nil
+	}
+	// As in CallFunction: without a cgo runtime (-tags nofakecgo alone, or a
+	// CGO_ENABLED=0 static build) runtime.cgocall is a fatal error.
+	if err := checkCgoRuntime(); err != nil {
+		return err
 	}
 	if batchReplaySupported {
 		// Keep calls on the heap: replayBatch hands its address to C as an
