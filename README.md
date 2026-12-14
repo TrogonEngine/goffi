@@ -23,7 +23,6 @@ The [simple example](examples/simple/main.go) loads a library, resolves a symbol
 | [Android](docs/ANDROID.md) | arm64 API 29+ preview, callbacks disabled |
 
 See [platform notes](docs/PLATFORMS.md) and [ABI tests](docs/ABI_CONFORMANCE.md).
-On FreeBSD with cgo off, add `-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std` to `go build`.
 
 ## Linking modes (Linux)
 
