@@ -8,8 +8,9 @@
 // plus windows. Keep it in step, when a platform is added, with the files
 // that test it: ffi/platform_other.go, ffi/platform_other_test.go,
 // ffi/cname.go, ffi/init_amd64.go, ffi/init_arm64.go, ffi/callback.go,
-// ffi/callback_amd64.s, ffi/fakecgo_unix.go, ffi/fakecgo_static.go and
-// internal/syscall/errno_{other,unix,static,android_cgo}.go.
+// ffi/callback_amd64.s, ffi/fakecgo_unix.go, ffi/fakecgo_static.go,
+// ffi/batch_replay.go, ffi/batch_other.go, internal/dl/dl_linux_cgo.go and
+// internal/syscall/errno_{other,unix,static,linux_cgo}.go.
 
 // Fallback for the platforms goffi has no call path for (386, arm, riscv64,
 // loong64, ppc64le, s390x, openbsd, illumos, android/amd64, ...).

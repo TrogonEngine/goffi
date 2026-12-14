@@ -32,6 +32,8 @@ func systemLibC(t testing.TB) string {
 		return "libSystem.B.dylib"
 	case "freebsd":
 		return "libc.so.7"
+	case "netbsd":
+		return "libc.so.12"
 	case "windows":
 		return "msvcrt.dll"
 	}
@@ -49,6 +51,8 @@ func systemLibM(t *testing.T) string {
 		return "libSystem.B.dylib"
 	case "freebsd":
 		return "libm.so.5"
+	case "netbsd":
+		return "libm.so.0"
 	case "windows":
 		return "msvcrt.dll"
 	}

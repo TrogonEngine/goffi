@@ -200,6 +200,12 @@ jobs:
             fi
           done
           unset GOOS GOARCH CGO_ENABLED
+          # A program for android/amd64 is always built with cgo (see above),
+          # so build and link that too, with the runner image's Android NDK.
+          ndk=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
+          android_cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android29-clang"
+          GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$android_cc" go test -c -o /dev/null ./ffi
+          GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$android_cc" go test -c -o /dev/null -tags goffi_static ./ffi
           GOARCH=386 CGO_ENABLED=0 go test -count=1 \
             -run '^(TestUnsupportedPlatform|TestNamesWithNULAreRejected)$' ./ffi
 
@@ -1029,15 +1035,17 @@ jobs:
       - name: Verify interpreter, SONAMEs and the Alpine runtime
         run: scripts/check-musl.sh
       # The generated ABI conformance test (docs/ABI_CONFORMANCE.md), built
-      # natively on Alpine against musl, with Alpine's gcc as the reference.
-      - name: ABI conformance on Alpine
+      # natively on Alpine against musl, with Alpine's gcc as the reference,
+      # and the CallBatch tests, whose replay routine calls musl directly.
+      - name: ABI conformance and CallBatch on Alpine
         run: |
           docker run --rm -v "$PWD":/src -w /src \
             -e CGO_ENABLED=0 -e GOFFI_REQUIRE_TESTLIB=1 -e GOFLAGS=-buildvcs=false \
             "golang:${{ matrix.go == 'stable' && 'alpine' || format('{0}-alpine', matrix.go) }}" \
             sh -c 'set -o pipefail; apk add -q gcc musl-dev &&
-              go test -count=1 -run TestABIConformance -v ./ffi | tee /tmp/abi.out &&
-              grep -q -- "--- PASS: TestABIConformance_Generated" /tmp/abi.out'
+              go test -count=1 -run "TestABIConformance|TestCallBatch" -v ./ffi | tee /tmp/abi.out &&
+              grep -q -- "--- PASS: TestABIConformance_Generated" /tmp/abi.out &&
+              grep -q -- "--- PASS: TestCallBatchMemcpy" /tmp/abi.out'
 
   benchmarks:
     name: Benchmarks
