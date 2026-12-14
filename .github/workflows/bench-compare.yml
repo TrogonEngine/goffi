@@ -1,0 +1,121 @@
+name: Benchmark compare
+
+# Compares the call-path benchmarks of a pull request with its base, natively
+# on every hosted OS and architecture: Linux, macOS (Apple Silicon) and
+# Windows, amd64 and arm64. The old and new test binaries run alternately,
+# ten times each, and benchstat reports the change with its p-value; the
+# table lands in the job summary and both raw outputs in an artifact.
+#
+# The PR's benchmark files (ffi/*_bench_test.go) and C test library are
+# copied into the base before it is built, so a benchmark the PR adds has a
+# "before" too.
+#
+# Informational: CI Success does not wait for it. Hosted runners are shared
+# and noisy; read a delta together with its ± and p columns.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'ffi/**'
+      - 'internal/arch/**'
+      - 'internal/syscall/**'
+      - '.github/workflows/bench-compare.yml'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base commit or ref to compare against
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Benchmark compare - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    env:
+      CGO_ENABLED: '0'
+      BENCH: 'BenchmarkGoffi|ErrnoOverhead|StructArg16|CallShape|CallBatch'
+      COUNT: '10'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: true
+
+      # The C test library behind the struct and shape benchmarks needs a C
+      # compiler for the runner's architecture (see the test job in ci.yml).
+      - name: Install clang for Windows arm64
+        if: matrix.os == 'windows-11-arm'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: false
+          install: mingw-w64-clang-aarch64-clang
+
+      - name: Put clang on PATH (Windows arm64)
+        if: matrix.os == 'windows-11-arm'
+        shell: pwsh
+        run: |
+          "${{ steps.msys2.outputs.msys2-location }}\clangarm64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "CC=clang" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build the old and new test binaries
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          cp ffi/*_bench_test.go "$RUNNER_TEMP/base/ffi/"
+          cp ffi/testdata/structtest.c "$RUNNER_TEMP/base/ffi/testdata/"
+          (cd "$RUNNER_TEMP/base" && go test -c -o "$RUNNER_TEMP/old.exe" ./ffi)
+          go test -c -o "$RUNNER_TEMP/new.exe" ./ffi
+          echo "base: $(git -C "$RUNNER_TEMP/base" log -1 --format='%h %s')"
+          echo "head: $(git log -1 --format='%h %s')"
+
+      - name: Run the benchmarks, old and new alternately
+        shell: bash
+        working-directory: ffi
+        run: |
+          for i in $(seq "$COUNT"); do
+            for v in old new; do
+              "$RUNNER_TEMP/$v.exe" -test.run '^$' -test.bench "$BENCH" -test.benchmem \
+                -test.count 1 >> "$RUNNER_TEMP/$v.txt"
+            done
+          done
+
+      - name: benchstat
+        shell: bash
+        run: |
+          go run golang.org/x/perf/cmd/benchstat@latest "$RUNNER_TEMP/old.txt" "$RUNNER_TEMP/new.txt" | tee benchstat.txt
+          {
+            echo "### ${{ matrix.os }}"
+            echo '```'
+            cat benchstat.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/old.txt" "$RUNNER_TEMP/new.txt" .
+
+      - name: Upload the raw results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-compare-${{ matrix.os }}
+          path: |
+            old.txt
+            new.txt
+            benchstat.txt
+          retention-days: 30

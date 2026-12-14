@@ -34,6 +34,87 @@ func (i *Implementation) StackArgBytes(cif *types.CallInterface) (need, limit ui
 	return need, maxStackBytes, err
 }
 
+// scalarsOnly reports whether every argument of cif is an integer, a pointer,
+// a float or a double that takes the next register of its class (X0-X7 or
+// V0-V7) or, once those are gone, the next 8-byte stack slot. Placing such an
+// argument needs no layout, and executeScalars makes the call without
+// argPlacer. Not covered, and left to Execute's general path:
+//   - Apple platforms when an argument may go on the stack: their stack
+//     arguments are packed by size, and variadic ones always go on the stack;
+//   - a Windows variadic call, which takes no V registers;
+//   - more than nRegs+smallStackWords arguments, which could need more stack
+//     than executeScalars keeps.
+func scalarsOnly(cif *types.CallInterface) bool {
+	n := len(cif.ArgTypes)
+	if n > nRegs+smallStackWords {
+		return false
+	}
+	if isAppleOS(runtime.GOOS) && (n > nRegs || cif.FixedArgCount > 0) {
+		return false
+	}
+	if runtime.GOOS == "windows" && cif.FixedArgCount > 0 {
+		return false
+	}
+	for _, t := range cif.ArgTypes {
+		if t == nil || t.Kind == types.VoidType || t.Kind == types.StructType || t.Kind > types.PointerType {
+			return false
+		}
+	}
+	return true
+}
+
+// executeScalars is Execute for a call scalarsOnly accepts. Each class fills
+// its registers in argument order, and the arguments left over take one
+// stack slot each, in argument order, as Execute places them: an integer
+// widened to 64 bits, a float in the low 4 bytes.
+func (i *Implementation) executeScalars(
+	cif *types.CallInterface,
+	fn unsafe.Pointer,
+	rvalue unsafe.Pointer,
+	avalue []unsafe.Pointer,
+	errnoFn uintptr,
+) (cerrno uintptr, err error) {
+	var (
+		gpr        [nRegs]uintptr
+		fpr        [nRegs]uint64
+		stack      [smallStackWords]uintptr
+		ng, nf, nw int
+	)
+	for idx, t := range cif.ArgTypes {
+		val := avalue[idx]
+		switch t.Kind {
+		case types.FloatType, types.DoubleType:
+			bits := uint64(*(*uint32)(val))
+			if t.Kind == types.DoubleType {
+				bits = *(*uint64)(val)
+			}
+			if nf < nRegs {
+				fpr[nf] = bits
+				nf++
+			} else {
+				stack[nw] = uintptr(bits)
+				nw++
+			}
+		default:
+			w := uintptr(loadInteger(t, val))
+			if ng < nRegs {
+				gpr[ng] = w
+				ng++
+			} else {
+				stack[nw] = w
+				nw++
+			}
+		}
+	}
+	var r8 uintptr
+	if cif.Flags&types.ReturnViaPointer != 0 {
+		r8 = uintptr(rvalue)
+	}
+	ret1, ret2, fret, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, fpr, stack[:nw], r8, errnoFn)
+	runtime.KeepAlive(avalue)
+	return capturedErrno, i.handleReturn(cif, rvalue, uint64(ret1), uint64(ret2), fret)
+}
+
 // Execute performs an AAPCS64 call: arguments are placed as argPlacer says,
 // the result is read back by handleReturn.
 func (i *Implementation) Execute(
@@ -43,6 +124,9 @@ func (i *Implementation) Execute(
 	avalue []unsafe.Pointer,
 	errnoFn uintptr,
 ) (cerrno uintptr, err error) {
+	if scalarsOnly(cif) {
+		return i.executeScalars(cif, fn, rvalue, avalue, errnoFn)
+	}
 	// ffi.CallFunctionContext has checked that avalue holds a value for every
 	// argument type.
 	var (

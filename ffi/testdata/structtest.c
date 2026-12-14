@@ -810,3 +810,19 @@ double pad_take_d(struct pad_d s, int64_t x, double y) { return s.d + 10 * (doub
 int64_t pad_take_u16(struct pad_u16 s, int64_t x, double y) { return s.v + 100000 * x + (int64_t)(10 * y); }
 struct pad_d pad_ret_d(double d) { struct pad_d s = {d}; return s; }
 struct pad_u16 pad_ret_u16(uint16_t v) { struct pad_u16 s = {v}; return s; }
+
+// Eight scalars of both classes: in registers on System V amd64 (four GPRs,
+// four XMM) and on arm64 (four X, four V); Win64 passes the first four in
+// registers and the rest on the stack. The weights make a misplaced or
+// badly extended argument change the result.
+double mix8(int64_t a, double b, int32_t c, float d, int8_t e, double f, uint16_t g, float h) {
+    return (double)a + 2 * b + 3 * (double)c + 4 * (double)d + 5 * (double)e + 6 * f +
+           7 * (double)g + 8 * (double)h;
+}
+
+// Eight int64: in X0-X7 on arm64; six registers and two stack words on
+// System V amd64; four and four on Win64.
+int64_t i64x8(int64_t a0, int64_t a1, int64_t a2, int64_t a3,
+              int64_t a4, int64_t a5, int64_t a6, int64_t a7) {
+    return a0 + 2 * a1 + 3 * a2 + 4 * a3 + 5 * a4 + 6 * a5 + 7 * a6 + 8 * a7;
+}
