@@ -16,7 +16,8 @@ import (
 // unsigned, sign for signed).
 //
 // The layout is fixed, since the replay routines read it: Fn at offset 0,
-// Args[i] at offset 8+8*i, 72 bytes in all.
+// Args[i] at offset 8+8*i, 72 bytes in all (on the 64-bit platforms, the
+// only ones with a replay routine).
 type BatchCall struct {
 	Fn   unsafe.Pointer
 	Args [8]uintptr
@@ -34,7 +35,10 @@ type BatchCall struct {
 // its stack slot, as the platform's C calling convention places an integer
 // or pointer argument. Floating-point and struct arguments are not
 // supported: pass a pointer to them instead. Results and errno are not
-// returned.
+// returned. Variadic functions work where the convention passes variadic
+// integer arguments like fixed ones (System V AMD64, Microsoft x64, AAPCS64
+// on Linux, the BSDs and Windows), but not on macOS arm64, where Apple's
+// convention puts every variadic argument on the stack.
 //
 // A pointer argument stored in Args is a uintptr, so the garbage collector
 // neither sees it nor keeps its target alive: the caller keeps every Go
