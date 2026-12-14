@@ -562,6 +562,16 @@ jobs:
         if: runner.os == 'Linux' && matrix.cgo == '0'
         run: go run -tags nofakecgo ./internal/nofakecgocheck
 
+      # -tags goffi_static drops dynamic loading, and with cgo off there is no
+      # runtime.cgocall either. The whole suite still has to pass: the tests
+      # that need a library or a C call skip with the ErrStaticBuild they got
+      # (ffi/static_skip_static_test.go), and the static tests check that
+      # error. Windows has no static build; the tag changes nothing there.
+      - name: Run tests with -tags goffi_static (Linux, macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: go test -count=1 -tags goffi_static ./...
+
       - name: Display coverage summary
         shell: bash
         run: |
