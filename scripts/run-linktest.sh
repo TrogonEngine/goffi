@@ -109,8 +109,13 @@ step "cgo=1 default link, goffi + cgo package + purego" env CGO_ENABLED=1 go run
 step "cgo=1 -linkmode=external, goffi + cgo package + purego" env CGO_ENABLED=1 go run "$(tags "$bridge")" -ldflags=-linkmode=external .
 step "cgo=1 -linkmode=external, goffi + cgo package" env CGO_ENABLED=1 go run "$(tags "$bridge" linktest_no_purego)" -ldflags=-linkmode=external .
 step "cgo=1 -linkmode=external, goffi + purego" env CGO_ENABLED=1 go run "$(tags "$bridge" linktest_no_cpkg)" -ldflags=-linkmode=external .
-step "cgo=1 -buildmode=c-shared" env CGO_ENABLED=1 go build -buildvcs=false "$(tags "$bridge")" -buildmode=c-shared -o "$out/liblinktest.so" ./clib
-step "cgo=1 -buildmode=c-archive" env CGO_ENABLED=1 go build -buildvcs=false "$(tags "$bridge")" -buildmode=c-archive -o "$out/liblinktest.a" ./clib
+# Go has no c-shared or c-archive build mode on freebsd/arm64.
+if [ "$(go env GOOS)/$(go env GOARCH)" = freebsd/arm64 ]; then
+	echo "=> linktest: c-shared and c-archive skipped: Go does not support them on freebsd/arm64"
+else
+	step "cgo=1 -buildmode=c-shared" env CGO_ENABLED=1 go build -buildvcs=false "$(tags "$bridge")" -buildmode=c-shared -o "$out/liblinktest.so" ./clib
+	step "cgo=1 -buildmode=c-archive" env CGO_ENABLED=1 go build -buildvcs=false "$(tags "$bridge")" -buildmode=c-archive -o "$out/liblinktest.a" ./clib
+fi
 step "cgo=0 -tags nofakecgo (#22)" env CGO_ENABLED=0 go run -tags nofakecgo $nocgo_gcflags .
 
 if [ -n "$failed" ]; then
