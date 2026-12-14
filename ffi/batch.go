@@ -1,0 +1,107 @@
+package ffi
+
+import (
+	"runtime"
+	"sync"
+	"unsafe"
+
+	"github.com/go-webgpu/goffi/types"
+)
+
+// BatchCall is one call of a batch: a C function that returns nothing, or
+// whose result the caller ignores, taking up to eight integer or pointer
+// arguments. Each argument is one word in Args, in order; a function taking
+// fewer arguments ignores the rest. Narrow integers are passed in the low
+// bits of their word, extended as the function's type requires (zero for
+// unsigned, sign for signed).
+//
+// The layout is fixed, since the replay routines read it: Fn at offset 0,
+// Args[i] at offset 8+8*i, 72 bytes in all.
+type BatchCall struct {
+	Fn   unsafe.Pointer
+	Args [8]uintptr
+}
+
+// CallBatch calls each function of calls in order, on the calling thread,
+// with one transition into C for the whole batch instead of one per call:
+// the call frame preparation and runtime.cgocall's switch to the system
+// stack are paid once. It suits a long run of small calls whose results are
+// not needed in between, such as recording commands into a graphics API's
+// command buffer.
+//
+// Each argument is passed in an integer register, or for System V AMD64's
+// seventh and eighth and the Microsoft x64 convention's fifth to eighth, in
+// its stack slot, as the platform's C calling convention places an integer
+// or pointer argument. Floating-point and struct arguments are not
+// supported: pass a pointer to them instead. Results and errno are not
+// returned.
+//
+// A pointer argument stored in Args is a uintptr, so the garbage collector
+// neither sees it nor keeps its target alive: the caller keeps every Go
+// object an argument points to reachable until CallBatch returns, and such
+// an object must not move (heap memory, not the stack of a goroutine).
+// calls itself is moved to the heap by CallBatch's signature. The functions
+// may call back into Go, as with CallFunction.
+//
+// Platforms with a replay routine (amd64 and arm64 on Linux, Android, macOS,
+// FreeBSD, NetBSD and Windows) run the batch in one call. Elsewhere the
+// functions are called one at a time through CallFunction, with the same
+// result. CallBatch returns an error only when the platform cannot call C
+// at all.
+func CallBatch(calls []BatchCall) error {
+	if len(calls) == 0 {
+		return nil
+	}
+	if batchReplaySupported {
+		// Keep calls on the heap: replayBatch hands its address to C as an
+		// integer, and a goroutine stack can move during a callback.
+		if batchAlwaysFalse {
+			batchSink = calls
+		}
+		replayBatch(uintptr(unsafe.Pointer(unsafe.SliceData(calls))), uintptr(len(calls)))
+		runtime.KeepAlive(calls)
+		return nil
+	}
+	return callBatchEach(calls)
+}
+
+// batchSink is only ever written, under batchAlwaysFalse: the store makes
+// calls escape to the heap, so the C side never sees a goroutine stack
+// address.
+var (
+	batchAlwaysFalse bool
+	batchSink        []BatchCall //nolint:unused // written to force calls onto the heap; never read
+)
+
+// batchCIF is void(u64 × 8), the signature callBatchEach calls every
+// function with. Passing a function more arguments than it takes is
+// harmless in the supported 64-bit C conventions: the caller places and
+// removes them, and the callee never reads them.
+var (
+	batchCIF     types.CallInterface
+	batchCIFOnce sync.Once
+	batchCIFErr  error
+)
+
+// callBatchEach is the generic path: one CallFunction per call.
+func callBatchEach(calls []BatchCall) error {
+	batchCIFOnce.Do(func() {
+		u := types.UInt64TypeDescriptor
+		batchCIFErr = PrepareCallInterface(&batchCIF, types.DefaultCall, types.VoidTypeDescriptor,
+			[]*types.TypeDescriptor{u, u, u, u, u, u, u, u})
+	})
+	if batchCIFErr != nil {
+		return batchCIFErr
+	}
+	var avalue [8]unsafe.Pointer // escapes once per batch, not once per call
+	for i := range calls {
+		c := &calls[i]
+		for j := range c.Args {
+			avalue[j] = unsafe.Pointer(&c.Args[j])
+		}
+		if _, err := CallFunction(&batchCIF, c.Fn, nil, avalue[:]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
