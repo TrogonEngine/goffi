@@ -83,3 +83,47 @@ func TestCallBatchAllocs(t *testing.T) {
 		t.Errorf("CallBatch allocates %v times per batch, want 0", n)
 	}
 }
+
+// The replay routine passes the variadic arguments of a record with
+// FixedArgs set where the convention wants them: on Apple arm64 each in its
+// own 8-byte stack slot from SP, elsewhere in the same places as fixed ones.
+func TestCallBatchVariadicPlacement(t *testing.T) {
+	requireCgoRuntime(t)
+	for fixed := 0; fixed <= 8; fixed++ {
+		batchProbeOut, batchProbeStack, batchProbeCalls, batchProbeMisalign = [4][8]uint64{}, [4][8]uint64{}, 0, 0
+		calls := make([]BatchCall, 2)
+		for i := range calls {
+			calls[i].Fn = probeFn()
+			calls[i].FixedArgs = fixed
+			for j := range calls[i].Args {
+				calls[i].Args[j] = uintptr(uint64(fixed+1)<<48 | uint64(i+1)<<40 | uint64(j+1))
+			}
+		}
+		if err := CallBatch(calls); err != nil {
+			t.Fatal(err)
+		}
+		if batchProbeCalls != 2 {
+			t.Fatalf("fixed %d: replay made %d calls, want 2", fixed, batchProbeCalls)
+		}
+		for i := range calls {
+			for j, a := range calls[i].Args {
+				if batchProbeOut[i][j] != uint64(a) {
+					t.Errorf("fixed %d: call %d argument %d in its register = %#x, want %#x",
+						fixed, i, j, batchProbeOut[i][j], a)
+				}
+			}
+			if !appleVariadicStack || fixed == 0 {
+				continue
+			}
+			for j := fixed; j < len(calls[i].Args); j++ {
+				if got, want := batchProbeStack[i][j-fixed], uint64(calls[i].Args[j]); got != want {
+					t.Errorf("fixed %d: call %d argument %d in stack slot %d = %#x, want %#x",
+						fixed, i, j, j-fixed, got, want)
+				}
+			}
+		}
+		if batchProbeMisalign != 0 {
+			t.Errorf("fixed %d: stack misaligned by %d at a call", fixed, batchProbeMisalign)
+		}
+	}
+}
