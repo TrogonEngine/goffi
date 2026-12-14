@@ -65,9 +65,12 @@ func CallBatch(calls []BatchCall) error {
 	return callBatchEach(calls)
 }
 
+// batchSink is only ever written, under batchAlwaysFalse: the store makes
+// calls escape to the heap, so the C side never sees a goroutine stack
+// address.
 var (
 	batchAlwaysFalse bool
-	batchSink        []BatchCall
+	batchSink        []BatchCall //nolint:unused // written to force calls onto the heap; never read
 )
 
 // batchCIF is void(u64 × 8), the signature callBatchEach calls every
