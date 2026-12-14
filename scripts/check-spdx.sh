@@ -19,8 +19,6 @@
 set -eu
 
 PENDING='
-ffi/callback_android_arm64.go
-ffi/callback_android_arm64_test.go
 ffi/dl_android.go
 ffi/float_return_windows_amd64_test.go
 ffi/struct_e2e_test.go

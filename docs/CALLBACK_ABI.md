@@ -11,8 +11,8 @@ so a caller can tell an unimplemented case from a broken one.
 |---|---|---|---|
 | linux / darwin / freebsd, **amd64** | yes | yes | **yes** |
 | linux / darwin / freebsd, **arm64** | yes | yes | **yes** |
+| **android** arm64 (preview, see `docs/ANDROID.md`) | yes | yes | **yes** |
 | **windows** (amd64, arm64) | uintptr-sized only | no | no |
-| **android** arm64 | rejected by design (see `docs/ANDROID.md`) | | |
 
 Return values follow the same rows: amd64 and arm64 return integers, pointers,
 bool, floats and structs (amd64 in RAX and RDX, XMM0 and XMM1, or through the
@@ -23,7 +23,7 @@ uintptr-sized value.
 For a signature Go types can't express (a packed or over-aligned struct, or
 one only known at run time), `ffi.NewClosure` takes a prepared
 `CallInterface` instead of a Go function, as libffi's `ffi_prep_closure_loc`
-does. It is implemented on Unix amd64 and arm64 and returns
+does. It is implemented on Unix amd64 and arm64 (Android arm64 included) and returns
 `ErrClosureUnsupported` elsewhere.
 
 On System V amd64, a packed C struct with a misaligned member, such as

@@ -12,7 +12,7 @@ import (
 
 // These compile-time array pairs turn an ABI drift into a build failure. The
 // runtime assertions below keep the expected layout visible in test output
-// when a physical Android runner is available.
+// when the tests run on Android (the android-emulator CI job).
 var (
 	_ [56 - unsafe.Sizeof(pthread_attr_t{})]byte
 	_ [unsafe.Sizeof(pthread_attr_t{}) - 56]byte
@@ -58,7 +58,7 @@ func TestAndroidBionicABI(t *testing.T) {
 func TestAndroidFakeCGORuntimeWiring(t *testing.T) {
 	// GOOS=android also satisfies linux build constraints. These references
 	// deliberately prove that iscgo.go, callbacks.go, and setenv.go are part
-	// of the Android build even though ffi callbacks remain unsupported.
+	// of the Android build: calls and ffi callbacks both depend on them.
 	if !_iscgo {
 		t.Fatal("runtime.iscgo must be true for outbound runtime.cgocall")
 	}

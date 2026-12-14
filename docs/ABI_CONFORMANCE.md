@@ -84,7 +84,7 @@ GOFFI_LIBFFI_ONLY=struct_overaligned,test-call CGO_ENABLED=1 go test -tags goffi
 | NetBSD amd64, arm64 | yes (VM; arm64 under QEMU, Go stable only) | cc (gcc) |
 | Linux amd64, musl | yes (Alpine) | gcc |
 | Linux arm64, musl | yes (Alpine) | gcc |
-| Android arm64 | built only: no arm64 Android runner | — |
+| Android arm64 | yes (Android 14 emulator, arm64 translated on an x86_64 image; library cross-built and pushed) | NDK r29 clang |
 
 ## What goffi supports
 

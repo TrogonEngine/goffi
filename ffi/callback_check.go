@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build ((linux || darwin || freebsd || windows) && (amd64 || arm64) && !android && !goffi_static) || ((linux || darwin || freebsd || netbsd) && amd64)
+//go:build ((linux || darwin || freebsd || windows) && (amd64 || arm64) && !(android && amd64) && !goffi_static) || ((linux || darwin || freebsd || netbsd) && amd64)
 
 // Built where callback.go (amd64) calls it, and where callback_check_test.go
 // tests it.

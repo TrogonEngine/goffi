@@ -23,6 +23,8 @@ func TestCallThenLockedExit(t *testing.T) {
 	switch runtime.GOOS {
 	case "linux":
 		libName = "libc.so.6"
+	case "android":
+		libName = "libc.so"
 	case "darwin":
 		libName = "libSystem.B.dylib"
 	case "freebsd":

@@ -1,4 +1,4 @@
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && (amd64 || arm64)
+//go:build (linux || darwin || freebsd || netbsd) && (amd64 || arm64) && !(android && amd64)
 
 package ffi
 
@@ -34,6 +34,9 @@ func TestCallback_FromCThread(t *testing.T) {
 		// is a stub mapping to libc.so.6). Older glibc and musl still
 		// ship pthread_create in libpthread.so.0. Try both.
 		libCandidates = []string{"libpthread.so.0", "libc.so.6"}
+	case "android":
+		// Bionic has no libpthread: pthread_create is in libc.so.
+		libCandidates = []string{"libc.so"}
 	case "darwin":
 		libCandidates = []string{"/usr/lib/libSystem.B.dylib", "libSystem.B.dylib"}
 	case "freebsd":

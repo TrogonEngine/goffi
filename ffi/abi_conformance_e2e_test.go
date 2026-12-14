@@ -54,6 +54,9 @@ func TestABIConformance_Generated(t *testing.T) {
 		abiChild(t)
 		return
 	}
+	if runtime.GOOS == "android" {
+		t.Skip("compiles the generated C cases at run time, and the Android device the test runs on has no C compiler")
+	}
 	seed, n := abiParams(t)
 	compilers := abiCompilers(t)
 	t.Run("seed", func(t *testing.T) {

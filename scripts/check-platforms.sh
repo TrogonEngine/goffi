@@ -54,10 +54,12 @@ TARGETS=(
   "netbsd/amd64|full|"
   "netbsd/arm64|full|"
 
+  # Android arm64 (preview) keeps its own deeper gate in
+  # check-android-arm64.sh (NDK probes, ELF checks) and runs the tests on an
+  # emulator (the android-emulator CI job). Here: build, link, trampoline.
+  "android/arm64|full|"
+
   # --- Tier 2: reduced capability ----------------------------------------
-  # Android arm64 keeps its own deeper gate in check-android-arm64.sh (NDK
-  # probes, ELF checks). Here we only prove it still compiles.
-  "android/arm64|nocb|"
   # windows/386 mirrors purego's own note 6: no ABI backend for 386, so
   # CallFunction is unavailable, but LoadLibrary/GetSymbol/NewCallback work.
   "windows/386|load|"
@@ -86,6 +88,7 @@ needs_asm_trampolines() {
   case "$1" in
     linux/amd64|linux/arm64|darwin/amd64|darwin/arm64) return 0 ;;
     freebsd/amd64|freebsd/arm64|netbsd/amd64|netbsd/arm64) return 0 ;;
+    android/arm64) return 0 ;;
     *) return 1 ;;
   esac
 }
