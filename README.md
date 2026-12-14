@@ -30,7 +30,7 @@ On FreeBSD with cgo off, add `-gcflags=github.com/go-webgpu/goffi/internal/fakec
 `CGO_ENABLED=0` still uses the system loader and libc. See the [musl guide](docs/MUSL.md) for Alpine.
 For a fully static build, add `-tags goffi_static`. This disables library loading and errno capture.
 
-On Linux and FreeBSD, mixing goffi with other cgo packages can [fail at link time](https://github.com/go-webgpu/goffi/issues/72). With purego and cgo off, use `-tags nofakecgo` so only purego supplies the runtime shims.
+With cgo on, a Linux build that also links other cgo code, or uses `-linkmode=external`, `c-shared` or `c-archive`, needs `-tags goffi_cgo_dl`: goffi then loads libraries through cgo. It cannot be combined with `goffi_static`. FreeBSD can still [fail at link time](https://github.com/go-webgpu/goffi/issues/72). With purego and cgo off, use `-tags nofakecgo` so only purego supplies the runtime shims.
 
 [Architecture](docs/ARCHITECTURE.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE)
 
