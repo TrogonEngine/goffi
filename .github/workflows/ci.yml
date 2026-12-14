@@ -200,6 +200,11 @@ jobs:
             fi
           done
           unset GOOS GOARCH CGO_ENABLED
+          # A program for android/amd64 is always built with cgo (see above),
+          # so compile and vet that build too: the runner's gcc compiles
+          # runtime/cgo, and nothing is linked.
+          GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC=gcc go vet ./ffi ./types
+          GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC=gcc go build -tags goffi_static ./ffi
           GOARCH=386 CGO_ENABLED=0 go test -count=1 \
             -run '^(TestUnsupportedPlatform|TestNamesWithNULAreRejected)$' ./ffi
 

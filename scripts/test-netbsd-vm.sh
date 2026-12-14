@@ -41,6 +41,11 @@ failed=""
 echo "=> go test CGO_ENABLED=0"
 CGO_ENABLED=0 go test -count=1 ./... || failed="$failed cgo0"
 
+# The suite above prints only package results; list the CallBatch tests so
+# the log shows the replay routine ran here, not that it was skipped.
+echo "=> go test -run CallBatch -v CGO_ENABLED=0"
+CGO_ENABLED=0 go test -count=1 -run CallBatch -v ./ffi || failed="$failed batch"
+
 echo "=> go test CGO_ENABLED=1"
 CGO_ENABLED=1 go test -count=1 ./... || failed="$failed cgo1"
 
