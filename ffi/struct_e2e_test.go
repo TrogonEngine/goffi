@@ -76,7 +76,7 @@ func TestMain(m *testing.M) {
 	}
 	code := m.Run()
 	if structTestLib != nil {
-		_ = FreeLibrary(structTestLib)
+		FreeLibrary(structTestLib)
 	}
 	os.Exit(code)
 }
