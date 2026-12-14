@@ -29,7 +29,8 @@ func TestStaticBuild_LoadLibraryReturnsErrStaticBuild(t *testing.T) {
 }
 
 func TestStaticBuild_GetSymbolReturnsErrStaticBuild(t *testing.T) {
-	_, err := ffi.GetSymbol(unsafe.Pointer(uintptr(1)), "strlen")
+	var notAHandle byte // any non-nil handle: a static build looks at none
+	_, err := ffi.GetSymbol(unsafe.Pointer(&notAHandle), "strlen")
 	if !errors.Is(err, ffi.ErrStaticBuild) {
 		t.Fatalf("GetSymbol error = %v, want errors.Is(..., ErrStaticBuild)", err)
 	}

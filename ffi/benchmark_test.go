@@ -30,6 +30,7 @@ func BenchmarkGoffiOverhead(b *testing.B) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(b, err)
 		b.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -74,6 +75,7 @@ func BenchmarkGoffiIntArgs(b *testing.B) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(b, err)
 		b.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -123,6 +125,7 @@ func BenchmarkGoffiStringOutput(b *testing.B) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(b, err)
 		b.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -258,6 +261,7 @@ func BenchmarkLoadLibrary(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		handle, err := LoadLibrary(libName)
 		if err != nil {
+			skipIfStatic(b, err)
 			b.Fatalf("LoadLibrary failed: %v", err)
 		}
 		_ = FreeLibrary(handle)
@@ -285,6 +289,7 @@ func BenchmarkGetSymbol(b *testing.B) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(b, err)
 		b.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)

@@ -136,6 +136,7 @@ func loadObjcRuntime(t *testing.T) *objcRuntime {
 	})
 
 	if objcInitErr != nil {
+		skipIfStatic(t, objcInitErr)
 		t.Fatalf("objc runtime init failed: %v", objcInitErr)
 	}
 
@@ -564,6 +565,7 @@ func TestDarwinCoreGraphicsStructs(t *testing.T) {
 
 	handle, err := LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(CoreGraphics) failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -671,6 +673,7 @@ func TestDarwinCAMetalLayerProperties(t *testing.T) {
 
 	metal, err := LoadLibrary("/System/Library/Frameworks/Metal.framework/Metal")
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(Metal) failed: %v", err)
 	}
 	defer FreeLibrary(metal)
