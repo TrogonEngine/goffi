@@ -60,7 +60,9 @@ build_for() {
 		export GOOS=ios GOARCH=arm64 CGO_ENABLED=1 CC
 		CC=$(clang_wrapper "$sdk" "$target")
 		go build ./types ./ffi
-		go vet ./types ./ffi
+		# -unsafeptr=false: ffi/dl_darwin.go turns the handles dlopen and dlsym
+		# return (C memory, never Go memory) into unsafe.Pointer on purpose.
+		go vet -unsafeptr=false ./types ./ffi
 		go build -o "$WORK/simple-$sdk" ./examples/simple
 		go test -c -o "$out" ./ffi
 	)
