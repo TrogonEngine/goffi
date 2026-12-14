@@ -1034,15 +1034,17 @@ jobs:
       - name: Verify interpreter, SONAMEs and the Alpine runtime
         run: scripts/check-musl.sh
       # The generated ABI conformance test (docs/ABI_CONFORMANCE.md), built
-      # natively on Alpine against musl, with Alpine's gcc as the reference.
-      - name: ABI conformance on Alpine
+      # natively on Alpine against musl, with Alpine's gcc as the reference,
+      # and the CallBatch tests, whose replay routine calls musl directly.
+      - name: ABI conformance and CallBatch on Alpine
         run: |
           docker run --rm -v "$PWD":/src -w /src \
             -e CGO_ENABLED=0 -e GOFFI_REQUIRE_TESTLIB=1 -e GOFLAGS=-buildvcs=false \
             "golang:${{ matrix.go == 'stable' && 'alpine' || format('{0}-alpine', matrix.go) }}" \
             sh -c 'set -o pipefail; apk add -q gcc musl-dev &&
-              go test -count=1 -run TestABIConformance -v ./ffi | tee /tmp/abi.out &&
-              grep -q -- "--- PASS: TestABIConformance_Generated" /tmp/abi.out'
+              go test -count=1 -run "TestABIConformance|TestCallBatch" -v ./ffi | tee /tmp/abi.out &&
+              grep -q -- "--- PASS: TestABIConformance_Generated" /tmp/abi.out &&
+              grep -q -- "--- PASS: TestCallBatchMemcpy" /tmp/abi.out'
 
   benchmarks:
     name: Benchmarks
