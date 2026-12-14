@@ -88,12 +88,19 @@ if [ "$(go env GOOS)" = freebsd ]; then
 	nocgo_gcflags="-gcflags=github.com/ebitengine/purego/internal/fakecgo=-std"
 fi
 
-bridge=""
+# LINKTEST_BRIDGE adds a build tag to every cgo step: freebsd/arm64 passes
+# goffi_cgo_dl, where the cgo loader is opt-in.
+bridge=${LINKTEST_BRIDGE:-}
 
 go version
 go env GOOS GOARCH CC
 
-case "$(go env GOOS)" in linux | freebsd)
+case "$(go env GOOS)/$(go env GOARCH)" in
+freebsd/arm64)
+	step "cgo=1 default profile, goffi only: links internally" links_goffi_only "" internal
+	step "cgo=1 -tags goffi_cgo_dl, goffi only: links externally" links_goffi_only goffi_cgo_dl external
+	;;
+linux/* | freebsd/*)
 	step "cgo=1 default profile, goffi only: links externally" links_goffi_only "" external
 	step "cgo=1 -tags goffi_dynimport, goffi only: links internally" links_goffi_only goffi_dynimport internal
 	;;

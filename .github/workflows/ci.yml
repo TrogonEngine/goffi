@@ -884,7 +884,11 @@ jobs:
           release: ${{ matrix.release }}
           arch: aarch64
           envs: GO_VERSION GO_ARCH
+          # binutils: Go links freebsd/arm64 cgo binaries externally with
+          # -fuse-ld=bfd, and the base system has only lld. The cgo loader is
+          # opt-in there (-tags goffi_cgo_dl); test-freebsd-vm.sh uses it.
           prepare: |
+            pkg install -y binutils
             fetch -o /tmp/go.tar.gz "https://go.dev/dl/${GO_VERSION}.freebsd-${GO_ARCH}.tar.gz"
             rm -rf /usr/local/go
             tar -C /usr/local -xzf /tmp/go.tar.gz

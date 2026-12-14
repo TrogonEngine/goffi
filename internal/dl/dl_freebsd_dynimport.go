@@ -1,4 +1,4 @@
-//go:build freebsd && !(cgo && !goffi_dynimport) && !goffi_static
+//go:build freebsd && !(cgo && !goffi_dynimport && (amd64 || goffi_cgo_dl)) && !goffi_static
 
 package dl
 

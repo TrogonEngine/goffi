@@ -8,7 +8,7 @@ Things to know before writing code against it:
 - Go memory passed to C must stay reachable for the duration of the call: hold it as `unsafe.Pointer`, not `uintptr`. Pointers that C keeps after the call need `runtime.Pinner` or C-allocated memory.
 - Types are primitives, pointers and structs (`types.TypeDescriptor` with `Members`); no strings, slices or bitfields; struct layout is the natural C layout (`#pragma pack` is not honored).
 - Windows callbacks take and return pointer-sized integers only (`uintptr`, `int`, `int64`, …): no floats or structs.
-- Linux and FreeBSD with `CGO_ENABLED=1`: goffi reaches `dlopen` through cgo and links in every mode, next to other cgo code too (issue #72, fixed in the TrogonEngine fork); the binary links externally by default. `-tags goffi_dynimport` keeps the dynamic-import stubs, which link only internally. goffi and purego in one `CGO_ENABLED=0` binary need `-tags nofakecgo` (issue #22).
+- Linux and FreeBSD amd64 with `CGO_ENABLED=1` (FreeBSD arm64 with `-tags goffi_cgo_dl` and binutils): goffi reaches `dlopen` through cgo and links in every mode, next to other cgo code too (issue #72, fixed in the TrogonEngine fork); the binary links externally by default. `-tags goffi_dynimport` keeps the dynamic-import stubs, which link only internally. goffi and purego in one `CGO_ENABLED=0` binary need `-tags nofakecgo` (issue #22).
 
 ## Docs
 
