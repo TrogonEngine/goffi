@@ -29,6 +29,56 @@ const smallStackWords = 16
 // smallArgs is how many arguments a call places without allocating.
 const smallArgs = 16
 
+// registersOnly reports whether every argument of cif goes in a register
+// of its own and the result does not come back through memory: at most six
+// arguments (six general and eight vector registers), none a struct. That
+// is most calls, and executeRegisters makes them without Execute's
+// classification, placements and stack area.
+func registersOnly(cif *types.CallInterface) bool {
+	if len(cif.ArgTypes) > sysvGPRs {
+		return false
+	}
+	if cif.ReturnType.Kind == types.StructType && sysvMemoryClass(cif.ReturnType) {
+		return false
+	}
+	for _, t := range cif.ArgTypes {
+		if t.Kind == types.StructType {
+			return false
+		}
+	}
+	return true
+}
+
+// executeRegisters is Execute for a call registersOnly accepts. The
+// registers go in the order Execute gives them otherwise: each class in
+// argument order.
+func (i *Implementation) executeRegisters(
+	cif *types.CallInterface,
+	fn unsafe.Pointer,
+	rvalue unsafe.Pointer,
+	avalue []unsafe.Pointer,
+	errnoFn uintptr,
+) (cerrno uintptr, err error) {
+	var (
+		gpr    [sysvGPRs]uintptr
+		sse    [sysvSSEs]float64
+		ng, ns int
+	)
+	for idx, t := range cif.ArgTypes {
+		if t.Kind == types.FloatType || t.Kind == types.DoubleType {
+			*(*uintptr)(unsafe.Pointer(&sse[ns])) = scalarWord(t, avalue[idx])
+			ns++
+		} else {
+			gpr[ng] = scalarWord(t, avalue[idx])
+			ng++
+		}
+	}
+	ret, r2, fret, fret2, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, sse, nil, errnoFn)
+	runtime.KeepAlive(avalue)
+	runtime.KeepAlive(rvalue)
+	return capturedErrno, i.finishReturn(cif, rvalue, ret, r2, fret, fret2)
+}
+
 func (i *Implementation) Execute(
 	cif *types.CallInterface,
 	fn unsafe.Pointer,
@@ -36,6 +86,9 @@ func (i *Implementation) Execute(
 	avalue []unsafe.Pointer,
 	errnoFn uintptr,
 ) (cerrno uintptr, err error) {
+	if registersOnly(cif) {
+		return i.executeRegisters(cif, fn, rvalue, avalue, errnoFn)
+	}
 	// The stack area is sized before any value is placed, so an argument list
 	// that does not fit is an error, never a write past the area. A
 	// CallInterface filled in by hand reaches this point without the check in
@@ -140,16 +193,18 @@ func (i *Implementation) Execute(
 	if sret {
 		return capturedErrno, nil
 	}
+	return capturedErrno, i.finishReturn(cif, rvalue, ret, r2, fret, fret2)
+}
 
-	// Handle return value based on type
+// finishReturn stores the result of a call that did not return it through
+// memory into rvalue.
+func (i *Implementation) finishReturn(cif *types.CallInterface, rvalue unsafe.Pointer, ret, r2 uintptr, fret, fret2 float64) error {
 	retVal := uint64(ret)
-
 	// For float returns, use the float value from XMM0
 	if cif.ReturnType.Kind == types.FloatType || cif.ReturnType.Kind == types.DoubleType {
 		retVal = *(*uint64)(unsafe.Pointer(&fret))
 	}
-
-	return capturedErrno, i.handleReturn(cif, rvalue, retVal, uint64(r2), fret, fret2)
+	return i.handleReturn(cif, rvalue, retVal, uint64(r2), fret, fret2)
 }
 
 // scalarWord returns the register or stack word for a non-struct argument.
