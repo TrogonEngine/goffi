@@ -63,7 +63,46 @@ func scalarsOnly(cif *types.CallInterface) bool {
 	return true
 }
 
-// executeScalars is Execute for a call scalarsOnly accepts. Each class fills
+// executeRegisters is Execute for a call scalarsOnly accepts with at most
+// nRegs arguments, so that every one gets a register of its class. It is
+// executeScalars without the stack area, which register-only calls would
+// otherwise pay for on every call.
+func (i *Implementation) executeRegisters(
+	cif *types.CallInterface,
+	fn unsafe.Pointer,
+	rvalue unsafe.Pointer,
+	avalue []unsafe.Pointer,
+	errnoFn uintptr,
+) (cerrno uintptr, err error) {
+	var (
+		gpr    [nRegs]uintptr
+		fpr    [nRegs]uint64
+		ng, nf int
+	)
+	for idx, t := range cif.ArgTypes {
+		val := avalue[idx]
+		switch t.Kind {
+		case types.FloatType:
+			fpr[nf] = uint64(*(*uint32)(val))
+			nf++
+		case types.DoubleType:
+			fpr[nf] = *(*uint64)(val)
+			nf++
+		default:
+			gpr[ng] = uintptr(loadInteger(t, val))
+			ng++
+		}
+	}
+	var r8 uintptr
+	if cif.Flags&types.ReturnViaPointer != 0 {
+		r8 = uintptr(rvalue)
+	}
+	ret1, ret2, fret, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, fpr, nil, r8, errnoFn)
+	runtime.KeepAlive(avalue)
+	return capturedErrno, i.handleReturn(cif, rvalue, uint64(ret1), uint64(ret2), fret)
+}
+
+// executeScalars is Execute for any other call scalarsOnly accepts. Each class fills
 // its registers in argument order, and the arguments left over take one
 // stack slot each, in argument order, as Execute places them: an integer
 // widened to 64 bits, a float in the low 4 bytes.
@@ -125,6 +164,9 @@ func (i *Implementation) Execute(
 	errnoFn uintptr,
 ) (cerrno uintptr, err error) {
 	if scalarsOnly(cif) {
+		if len(cif.ArgTypes) <= nRegs {
+			return i.executeRegisters(cif, fn, rvalue, avalue, errnoFn)
+		}
 		return i.executeScalars(cif, fn, rvalue, avalue, errnoFn)
 	}
 	// ffi.CallFunctionContext has checked that avalue holds a value for every

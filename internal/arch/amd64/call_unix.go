@@ -53,7 +53,7 @@ func scalarsOnly(cif *types.CallInterface) bool {
 	return true
 }
 
-// executeScalars is Execute for a call scalarsOnly accepts. The registers
+// executeScalars is Execute for any other call scalarsOnly accepts. The registers
 // and stack words go in the order Execute gives them otherwise: each
 // register class in argument order, then the stack in argument order.
 func (i *Implementation) executeScalars(
@@ -91,6 +91,38 @@ func (i *Implementation) executeScalars(
 	return capturedErrno, i.finishReturn(cif, rvalue, ret, r2, fret, fret2)
 }
 
+// executeRegisters is Execute for a call scalarsOnly accepts with at most
+// sysvGPRs arguments, so that every one gets a register. The registers go
+// in the order Execute gives them otherwise: each class in argument order.
+// It is kept apart from executeScalars, whose stack area costs the
+// register-only calls a few percent.
+func (i *Implementation) executeRegisters(
+	cif *types.CallInterface,
+	fn unsafe.Pointer,
+	rvalue unsafe.Pointer,
+	avalue []unsafe.Pointer,
+	errnoFn uintptr,
+) (cerrno uintptr, err error) {
+	var (
+		gpr    [sysvGPRs]uintptr
+		sse    [sysvSSEs]float64
+		ng, ns int
+	)
+	for idx, t := range cif.ArgTypes {
+		if t.Kind == types.FloatType || t.Kind == types.DoubleType {
+			*(*uintptr)(unsafe.Pointer(&sse[ns])) = scalarWord(t, avalue[idx])
+			ns++
+		} else {
+			gpr[ng] = scalarWord(t, avalue[idx])
+			ng++
+		}
+	}
+	ret, r2, fret, fret2, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, sse, nil, errnoFn)
+	runtime.KeepAlive(avalue)
+	runtime.KeepAlive(rvalue)
+	return capturedErrno, i.finishReturn(cif, rvalue, ret, r2, fret, fret2)
+}
+
 func (i *Implementation) Execute(
 	cif *types.CallInterface,
 	fn unsafe.Pointer,
@@ -99,6 +131,9 @@ func (i *Implementation) Execute(
 	errnoFn uintptr,
 ) (cerrno uintptr, err error) {
 	if scalarsOnly(cif) {
+		if len(cif.ArgTypes) <= sysvGPRs {
+			return i.executeRegisters(cif, fn, rvalue, avalue, errnoFn)
+		}
 		return i.executeScalars(cif, fn, rvalue, avalue, errnoFn)
 	}
 	// The stack area is sized before any value is placed, so an argument list
