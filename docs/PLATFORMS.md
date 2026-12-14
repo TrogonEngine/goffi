@@ -41,18 +41,21 @@ here that disagrees with reality breaks the build.
 
 ### Build flags
 
-FreeBSD needs one extra flag under `CGO_ENABLED=0`:
+No target needs extra build flags. A plain `CGO_ENABLED=0 go build` works on
+FreeBSD too.
 
-```sh
-CGO_ENABLED=0 go build \
-  -gcflags="github.com/go-webgpu/goffi/internal/fakecgo=-std" ./...
-```
-
-On FreeBSD `internal/fakecgo` publishes `environ` and `__progname` through
-`//go:cgo_export_dynamic`, and that pragma is only accepted in "std" packages.
-The symbols have to reach the **dynamic** symbol table, not just the static one:
-crt0 normally defines them and `libc.so` carries undefined references that rtld
-resolves against the main object.
+On FreeBSD `internal/fakecgo` defines `environ` and `__progname`. They have to
+reach the **dynamic** symbol table, not just the static one: crt1 normally
+defines them, and `libc.so.7` carries undefined references that rtld resolves
+against the main program. Go's `runtime/cgo` exports them with
+`//go:cgo_export_dynamic`, a pragma the compiler only accepts in cgo-generated
+code and in "std" packages, so goffi used to need
+`-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std`. Now a small host
+object (`internal/fakecgo/environ_freebsd_{amd64,arm64}.syso`, built from
+`internal/fakecgo/environ/`) loads both addresses through the GOT, and the Go
+linker gives a symbol with a GOT entry a dynamic symbol. The platform-matrix
+CI job checks both symbols in a FreeBSD binary's dynamic symbol table, and the
+FreeBSD VM jobs run the suite without the flag.
 
 NetBSD needs no flag: its shim keeps the `//go:linkname` definitions only, the
 same as Go's own `runtime/cgo` and purego, and the NetBSD VM job proves the
