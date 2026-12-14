@@ -3,6 +3,8 @@
 package ffi
 
 import (
+	"bytes"
+	"runtime"
 	"testing"
 	"unsafe"
 )
@@ -124,6 +126,47 @@ func TestCallBatchVariadicPlacement(t *testing.T) {
 		}
 		if batchProbeMisalign != 0 {
 			t.Errorf("fixed %d: stack misaligned by %d at a call", fixed, batchProbeMisalign)
+		}
+	}
+}
+
+// A batch of variadic calls (snprintf, which reads its arguments after the
+// format through va_arg) formats what it is given. On Apple arm64 the
+// variadic arguments travel on the stack, so this fails unless the replay
+// puts them there.
+func TestCallBatchVariadic(t *testing.T) {
+	requireCgoRuntime(t)
+	name, long := "snprintf", "%ld"
+	if runtime.GOOS == "windows" {
+		name, long = "_snprintf", "%I64d" // msvcrt; its long is 32 bits
+	}
+	snprintf := batchSymbol(t, name)
+	str := heapBytes("goffi\x00")
+	f3 := heapBytes("%d|" + long + "|%s|%c|%x\x00")
+	f1 := heapBytes("%d %d %d %d %d\x00")
+	bufs := [3][]byte{heapBytes(string(make([]byte, 64))), heapBytes(string(make([]byte, 64))), heapBytes(string(make([]byte, 64)))}
+	p := func(b []byte) uintptr { return uintptr(unsafe.Pointer(&b[0])) }
+	minus42 := int32(-42)
+	calls := []BatchCall{
+		{Fn: snprintf, FixedArgs: 3, Args: [8]uintptr{p(bufs[0]), 64, p(f3),
+			uintptr(uint32(minus42)), uintptr(1) << 40, p(str), 'x', 0xbeef}},
+		// Five variadic arguments, the most a record holds after
+		// snprintf's three fixed ones.
+		{Fn: snprintf, FixedArgs: 3, Args: [8]uintptr{p(bufs[1]), 64, p(f1), 1, 2, 3, 4, 5}},
+		{Fn: snprintf, FixedArgs: 3, Args: [8]uintptr{p(bufs[2]), 64, p(heapBytes("%s-%s\x00")), p(str), p(str)}},
+	}
+	if err := CallBatch(calls); err != nil {
+		t.Fatal(err)
+	}
+	cstr := func(b []byte) string {
+		if i := bytes.IndexByte(b, 0); i >= 0 {
+			return string(b[:i])
+		}
+		return string(b)
+	}
+	for i, want := range []string{"-42|1099511627776|goffi|x|beef", "1 2 3 4 5", "goffi-goffi"} {
+		if got := cstr(bufs[i]); got != want {
+			t.Errorf("call %d wrote %q, want %q", i, got, want)
 		}
 	}
 }
