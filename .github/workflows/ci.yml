@@ -395,17 +395,13 @@ jobs:
   # iOS is cgo-only: Go links every iOS program with Apple's toolchain and
   # reaches it only through cgo, so CGO_ENABLED=0 GOOS=ios fails in the Go
   # linker before goffi is involved. goffi's code on iOS is its darwin code.
-  # The device leg builds and vets for iphoneos and checks the Mach-O
-  # platform; the simulator leg also runs the ffi tests inside an iPhone
-  # simulator (scripts/check-ios.sh).
+  # scripts/check-ios.sh builds and vets for iphoneos and the simulator,
+  # checks each Mach-O platform, then runs the ffi tests inside an iPhone
+  # simulator. One job, because macOS runners are scarce.
   ios:
-    name: iOS arm64 cgo (${{ matrix.target }})
+    name: iOS arm64 cgo (device and simulator)
     runs-on: macos-latest
     needs: [lint, formatting]
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [device, simulator]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -417,7 +413,7 @@ jobs:
           cache: true
 
       - name: Build and test for iOS
-        run: scripts/check-ios.sh ${{ matrix.target }}
+        run: scripts/check-ios.sh
 
   # Unit tests on every production target with a hosted runner, with the
   # minimum Go version from go.mod.
