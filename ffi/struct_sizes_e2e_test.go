@@ -13,7 +13,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Structs of every size class, against return_bytesN / take_bytesN from

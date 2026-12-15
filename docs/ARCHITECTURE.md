@@ -430,7 +430,7 @@ The `FixedArgCount` field in `CallInterface` stores the variadic boundary:
 Run `cmd/variadic-test` on Apple Silicon to confirm:
 
 ```bash
-go run github.com/go-webgpu/goffi/cmd/variadic-test
+go run github.com/trogonengine/goffi/cmd/variadic-test
 # Platform: darwin/arm64
 #   sum_variadic(3, 10, 20, 30) = 60 (want 60) OK
 #   variadic_two_fixed(100, 200, 300) = 600 (want 600) OK

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Stack-argument layout (TASK-098): by-value structs that need more stack than

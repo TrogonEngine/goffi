@@ -93,7 +93,7 @@ func buildProbe(t *testing.T, dir, arch, name, ldflags string) string {
 	if ldflags != "" {
 		args = append(args, "-ldflags="+ldflags)
 	}
-	args = append(args, "github.com/go-webgpu/goffi/cmd/musl-probe")
+	args = append(args, "github.com/trogonengine/goffi/cmd/musl-probe")
 	cmd := exec.Command("go", args...)
 	cmd.Env = append(os.Environ(),
 		"GOOS=linux", "GOARCH="+arch, "CGO_ENABLED=0")

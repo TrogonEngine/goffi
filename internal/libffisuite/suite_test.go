@@ -29,8 +29,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-webgpu/goffi/ffi"
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/ffi"
+	"github.com/trogonengine/goffi/types"
 )
 
 // skip lists the tests that can't apply to goffi, with the reason.
@@ -348,7 +348,7 @@ func build(t *testing.T, root, src, work string, tests []tcase) (string, map[int
 		}
 	}
 	mustWrite(t, filepath.Join(work, "go.mod"), []byte(fmt.Sprintf(
-		"module libffisuite\n\ngo 1.25\n\nrequire github.com/go-webgpu/goffi v0.0.0\n\nreplace github.com/go-webgpu/goffi => %q\n", root)))
+		"module libffisuite\n\ngo 1.25\n\nrequire github.com/trogonengine/goffi v0.0.0\n\nreplace github.com/trogonengine/goffi => %q\n", root)))
 
 	cc := os.Getenv("CC")
 	if cc == "" {

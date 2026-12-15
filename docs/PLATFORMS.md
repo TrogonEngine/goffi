@@ -50,7 +50,7 @@ defines them, and `libc.so.7` carries undefined references that rtld resolves
 against the main program. Go's `runtime/cgo` exports them with
 `//go:cgo_export_dynamic`, a pragma the compiler only accepts in cgo-generated
 code and in "std" packages, so goffi used to need
-`-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std`. Now a small host
+`-gcflags=github.com/trogonengine/goffi/internal/fakecgo=-std`. Now a small host
 object (`internal/fakecgo/environ_freebsd_{amd64,arm64}.syso`, built from
 `internal/fakecgo/environ/`) loads both addresses through the GOT, and the Go
 linker gives a symbol with a GOT entry a dynamic symbol. The platform-matrix

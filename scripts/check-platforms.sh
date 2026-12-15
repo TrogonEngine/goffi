@@ -22,7 +22,7 @@
 
 set -uo pipefail
 
-MODULE="github.com/go-webgpu/goffi"
+MODULE="github.com/trogonengine/goffi"
 VERBOSE="${1:-}"
 
 cd "$(dirname "$0")/.."
@@ -102,7 +102,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/go-webgpu/goffi/ffi"
+	"github.com/trogonengine/goffi/ffi"
 )
 
 func main() {
@@ -178,7 +178,7 @@ for entry in "${TARGETS[@]}"; do
   fi
 
   if needs_asm_trampolines "${target}"; then
-    sym=$(go tool nm "${bin}" 2>/dev/null | awk '$3 == "github.com/go-webgpu/goffi/ffi.callbackTrampoline" {print $2}')
+    sym=$(go tool nm "${bin}" 2>/dev/null | awk '$3 == "github.com/trogonengine/goffi/ffi.callbackTrampoline" {print $2}')
     if [ "${sym}" != "T" ]; then
       echo "  ❌ ${target} ffi.callbackTrampoline is '${sym:-missing}', expected 'T'"
       echo "     The callback assembly is excluded by its build constraint on this"

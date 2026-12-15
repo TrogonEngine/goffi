@@ -272,8 +272,8 @@ jobs:
           	"unsafe"
 
           	"github.com/ebitengine/purego"
-          	"github.com/go-webgpu/goffi/ffi"
-          	"github.com/go-webgpu/goffi/types"
+          	"github.com/trogonengine/goffi/ffi"
+          	"github.com/trogonengine/goffi/types"
           )
 
           func main() {
@@ -317,8 +317,8 @@ jobs:
           }
           EOF
           go mod init coexist
-          go mod edit -replace github.com/go-webgpu/goffi=../goffi
-          GOFLAGS=-mod=mod go get github.com/go-webgpu/goffi/ffi
+          go mod edit -replace github.com/trogonengine/goffi=../goffi
+          GOFLAGS=-mod=mod go get github.com/trogonengine/goffi/ffi
           GOFLAGS=-mod=mod go get github.com/ebitengine/purego@v0.11.3
           CGO_ENABLED=0 go build -tags nofakecgo -o coexist .
           ./coexist | tee out.txt
@@ -1208,7 +1208,7 @@ jobs:
           import (
           	"fmt"
 
-          	"github.com/go-webgpu/goffi/ffi"
+          	"github.com/trogonengine/goffi/ffi"
           )
 
           func main() {
@@ -1220,8 +1220,8 @@ jobs:
           sed -i 's/^          //' /tmp/goffi-elf/main.go
           cd /tmp/goffi-elf
           go mod init goffielfprobe
-          go mod edit -replace=github.com/go-webgpu/goffi="${{ github.workspace }}"
-          go get github.com/go-webgpu/goffi@v0.0.0
+          go mod edit -replace=github.com/trogonengine/goffi="${{ github.workspace }}"
+          go get github.com/trogonengine/goffi@v0.0.0
           GOARCH=${{ matrix.arch }} go build -o default .
           GOARCH=${{ matrix.arch }} go build -tags goffi_static -o static .
 

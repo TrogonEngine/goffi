@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // A CallInterface reused for a non-variadic function after

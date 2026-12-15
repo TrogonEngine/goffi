@@ -4,14 +4,13 @@ TrogonEngine’s fork of [go-webgpu/goffi](https://github.com/go-webgpu/goffi) c
 
 ## Use in Go
 
-With Go 1.25 or later, run these commands in your application module to match the [SDK pin](https://github.com/TrogonEngine/trogon/blob/main/go.mod).
+With Go 1.25 or later, run this in your application module:
 
 ```sh
-go mod edit -replace=github.com/go-webgpu/goffi@v0.6.8=github.com/trogonengine/goffi@v0.6.9-0.20261213003626-41d17de267ef
-go get github.com/go-webgpu/goffi/ffi@v0.6.8
+go get github.com/trogonengine/goffi@main
 ```
 
-Import `github.com/go-webgpu/goffi/ffi` and `github.com/go-webgpu/goffi/types`.
+Import `github.com/trogonengine/goffi/ffi` and `github.com/trogonengine/goffi/types`.
 The [simple example](examples/simple/main.go) loads a library, resolves a symbol and calls it. Run `CGO_ENABLED=0 go -C examples/simple run .` from this checkout on Linux, macOS or Windows.
 
 ## Platform support

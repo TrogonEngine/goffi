@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // The System V classification must not depend on a member's declared size.

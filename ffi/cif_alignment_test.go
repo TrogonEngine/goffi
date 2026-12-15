@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 func prepareNoPanic(ret *types.TypeDescriptor, args ...*types.TypeDescriptor) (err error) {

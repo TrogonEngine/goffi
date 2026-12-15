@@ -8,7 +8,7 @@ package arm64
 import (
 	"fmt"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Argument layout for AAPCS64 and Apple's arm64 variant.

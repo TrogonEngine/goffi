@@ -5,7 +5,7 @@ package arm64
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Register and stack placement of struct arguments is tested in layout_test.go

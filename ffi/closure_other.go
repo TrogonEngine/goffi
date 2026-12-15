@@ -5,7 +5,7 @@
 
 package ffi
 
-import "github.com/go-webgpu/goffi/types"
+import "github.com/trogonengine/goffi/types"
 
 // NewClosure returns a C function pointer whose arguments and result are
 // described by cif and that calls fn. It is implemented on Unix amd64 and

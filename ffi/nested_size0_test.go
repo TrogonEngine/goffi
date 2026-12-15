@@ -6,7 +6,7 @@ package ffi
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // A struct left for goffi to lay out (Size 0) inside a struct filled in by

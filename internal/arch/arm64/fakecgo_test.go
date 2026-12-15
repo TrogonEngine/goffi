@@ -12,4 +12,4 @@ package arm64
 // package whose build constraints exclude every Go file. The same holds on
 // Windows, where runtime.cgocall works without fakecgo and internal/fakecgo
 // has no files at all.
-import _ "github.com/go-webgpu/goffi/internal/fakecgo"
+import _ "github.com/trogonengine/goffi/internal/fakecgo"

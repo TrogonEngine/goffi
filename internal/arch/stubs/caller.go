@@ -5,8 +5,8 @@ package stubs
 import (
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/internal/arch"
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/internal/arch"
+	"github.com/trogonengine/goffi/types"
 )
 
 type unsupportedCaller struct{}

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 func lastErrorProcs(t *testing.T) (set, pid unsafe.Pointer, setCif, pidCif *types.CallInterface) {
