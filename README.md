@@ -20,7 +20,7 @@ The [simple example](examples/simple/main.go) loads a library, resolves a symbol
 | --- | --- |
 | Linux, macOS, Windows | Native tests on amd64 and arm64 |
 | FreeBSD | VM tests on amd64, cross-builds on arm64 |
-| [Android](docs/ANDROID.md) | arm64 API 29+ preview, callbacks disabled |
+| [Android](docs/ANDROID.md) | arm64 API 29+ preview; tests run on an emulator (translated arm64) |
 
 See [platform notes](docs/PLATFORMS.md) and [ABI tests](docs/ABI_CONFORMANCE.md).
 

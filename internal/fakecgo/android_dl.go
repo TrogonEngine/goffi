@@ -39,7 +39,7 @@ var (
 )
 
 const androidRTLDNow = uintptr(0x00002)
-const androidMinAPI = uintptr(29)
+const androidMinAPI = int32(29)
 
 // androidAPI29 reports whether libc exposes the API-29 marker and returns a
 // sufficiently new level. It uses only direct call5/assembly calls and is
@@ -57,7 +57,10 @@ func androidAPI29() bool {
 	if apiFn == 0 {
 		return false
 	}
-	api := call5(apiFn, 0, 0, 0, 0, 0)
+	// android_get_device_api_level returns a C int: only the low 32 bits of
+	// X0 are defined, so compare it as one (a negative error or garbage in
+	// the upper half must not pass the guard).
+	api := int32(call5(apiFn, 0, 0, 0, 0, 0))
 	// Do not close libc here. The runtime's Android path keeps libc resident,
 	// and avoiding a second loader transition keeps this pre-runtime probe
 	// deterministic.

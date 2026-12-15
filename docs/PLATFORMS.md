@@ -30,7 +30,7 @@ here that disagrees with reality breaks the build.
 | FreeBSD  | arm64   | `full`    | AAPCS64          | v0.5.3 | Runtime tested (VM, QEMU) |
 | NetBSD   | amd64   | `full`    | System V         | unreleased | Runtime tested (VM) |
 | NetBSD   | arm64   | `full`    | AAPCS64          | unreleased | Runtime tested (VM, QEMU) |
-| Android  | arm64   | `nocb`    | AAPCS64 (Bionic) | v0.6.1 | Guarded preview (API 29+) |
+| Android  | arm64   | `full`    | AAPCS64 (Bionic) | v0.6.1 | Preview (API 29+); tests on an emulator, arm64 translated |
 | Windows  | 386     | `load`    | —                | —      | Build verified (loader only) |
 | Linux    | 386     | `pending` | cdecl            | —      | Tracked as pending     |
 | Linux    | arm     | `pending` | AAPCS32          | —      | Tracked as pending     |
@@ -84,7 +84,7 @@ scope for goffi by design.
 | netbsd/amd64      | Tier 2 | `full`    |
 | netbsd/arm64      | Tier 2 | `full`    |
 | windows/386       | Tier 2 (SyscallN + NewCallback only) | `load` (same shape) |
-| android/arm64     | Tier 1 *(cgo)* | `nocb`, and without cgo |
+| android/arm64     | Tier 1 *(cgo)* | `full`, and without cgo |
 | linux/386         | Tier 2 | `pending` |
 | linux/arm         | Tier 2 | `pending` |
 | linux/loong64     | Tier 2 | `pending` |
@@ -113,8 +113,8 @@ assignment subtly wrong is worse than a clean `ErrUnsupportedArchitecture`.
    `CGO_ENABLED=0` cannot start at all.
 5. `internal/dl/dl_stubs_<arch>.s` + `dl_wrappers_<arch>.s` — the dlopen/dlsym
    bridge.
-6. Callback trampolines, or an explicit `NewCallback` failure like android/arm64
-   uses today.
+6. Callback trampolines, or an explicit `NewCallback` failure (the `nocb`
+   tier).
 
 Notes per architecture:
 

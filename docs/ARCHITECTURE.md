@@ -173,7 +173,7 @@ The ABI is verified against real C callers and callees: `TestMain` in `ffi/struc
 - the stack layout: by-value structs of 40, 64 and 96 bytes (webgpu.h shapes), 24 stack words, 9–16 byte structs that must go to the stack whole, nested float structs, too many arguments as an error, in calls and callbacks (`stack_layout_e2e_test.go`); an out-pointer written after the goroutine stack moved (`pointer_contract_e2e_test.go`);
 - callbacks called from C: float arguments and results, stack arguments, foreign threads (`callback_float_e2e_test.go`, `callback_stack_e2e_test.go`, `callback_cthread_test.go`).
 
-The test library is built with `$CC` (default `gcc`; the FreeBSD CI job uses the base system `cc`). The tests skip only on Android (test binaries run on the device), in a `goffi_static` build, or when there is no C compiler for the test's architecture; with `GOFFI_REQUIRE_TESTLIB=1`, which CI sets wherever such a compiler exists, a missing compiler fails the run as well. A library that fails to build or load always fails the run. CI runs them on Linux, macOS and Windows (amd64 and arm64) and on FreeBSD amd64; on windows-11-arm they skip, because the runner only has an x86-64 MinGW compiler.
+The test library is built with `$CC` (default `gcc`; the FreeBSD CI job uses the base system `cc`). The tests skip only on Android without `GOFFI_STRUCTTEST_LIB` (test binaries run on the device, which has no compiler; the Android CI job cross-builds the library and names it there), in a `goffi_static` build, or when there is no C compiler for the test's architecture; with `GOFFI_REQUIRE_TESTLIB=1`, which CI sets wherever such a compiler exists, a missing compiler fails the run as well. A library that fails to build or load always fails the run. CI runs them on Linux, macOS and Windows (amd64 and arm64) and on FreeBSD amd64; on windows-11-arm they skip, because the runner only has an x86-64 MinGW compiler.
 
 ---
 
@@ -284,7 +284,7 @@ cb := ffi.NewCallback(func(status, adapter, msg, ud uintptr) uintptr {
 // Pass cb (uintptr) as a function pointer argument to C code
 ```
 
-Signature rules differ per platform. On Unix, arguments may be integers of any width, `bool`, `float32`/`float64`, pointers and (amd64) structs, with zero or one result. On Windows, `syscall.NewCallback` requires `uintptr`-sized arguments and exactly one `uintptr`-sized result; floats must be passed as bits (`math.Float64bits`). On Android, `NewCallback` panics (see [ANDROID.md](ANDROID.md)).
+Signature rules differ per platform. On Unix, arguments may be integers of any width, `bool`, `float32`/`float64`, pointers and (amd64) structs, with zero or one result. On Windows, `syscall.NewCallback` requires `uintptr`-sized arguments and exactly one `uintptr`-sized result; floats must be passed as bits (`math.Float64bits`). Android arm64 follows the Unix arm64 rules (see [ANDROID.md](ANDROID.md)).
 
 ---
 
@@ -451,7 +451,7 @@ go run github.com/go-webgpu/goffi/cmd/variadic-test
 | **FreeBSD** | AMD64 | System V | Production (CI: tests in FreeBSD 14 and 15 VMs) |
 | **FreeBSD** | ARM64 | AAPCS64 | Cross-compiled in CI (build and test build; tests not run yet) |
 | **Linux** | ARM64 | AAPCS64 | Production |
-| **Android** | ARM64 | AAPCS64 (Bionic) | Guarded preview (API 29+, NDK r29) |
+| **Android** | ARM64 | AAPCS64 (Bionic) | Guarded preview (API 29+, NDK r29; tests on an emulator) |
 
 ---
 

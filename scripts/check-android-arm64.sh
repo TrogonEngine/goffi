@@ -77,9 +77,9 @@ require_source_pattern "$runtime_android_cgo" '^#define TLS_SLOT_APP 2$' 'Bionic
 require_source_pattern "$runtime_android_cgo" 'dlsym\(handle, "android_get_device_api_level"\)' 'Android API-level startup probe'
 
 # GOOS=android also satisfies linux build constraints. The shared fakecgo
-# wiring must therefore remain selected: iscgo=true admits outbound cgocall,
-# while the hooks satisfy the runtime paths enabled by that state. Public
-# Android callbacks are rejected separately in ffi.
+# wiring must therefore remain selected: iscgo=true admits outbound cgocall
+# and C-to-Go callbacks, while the hooks satisfy the runtime paths enabled by
+# that state.
 echo "Checking Android fakecgo runtime wiring"
 android_fakecgo_files=$(
 	GOOS=android GOARCH=arm64 CGO_ENABLED=0 \

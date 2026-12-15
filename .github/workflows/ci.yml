@@ -392,6 +392,117 @@ jobs:
           version: latest
           args: --config=.golangci.yml --timeout=5m
 
+  # Android arm64: run the ffi test binary, callbacks included, on Android.
+  #
+  # GitHub's arm64 runners expose no /dev/kvm ("HYP mode not available") and
+  # Google ships no Android emulator for Linux arm64 hosts, so no arm64 system
+  # image can run accelerated here. The job boots an x86_64 Android 14 (API 34)
+  # Google APIs image under KVM on an amd64 runner instead. That image runs
+  # arm64 executables through Google's ARM translation layer
+  # (ro.dalvik.vm.native.bridge=libndk_translation.so) against its own arm64
+  # Bionic. The test binaries and the C test library are cross-built with NDK
+  # r29 and pushed with adb (scripts/test-android-device.sh).
+  #
+  # Two Go runtime issues stop any Go program under that translation layer,
+  # goffi or not: Go reads the translator's vDSO, which has no version
+  # definitions, and vdsoFindVersion dereferences the missing table (SIGSEGV
+  # at address 0x2 before main); and Go 1.26's procyield reads CNTFRQ_EL0,
+  # which the translator does not implement (SIGILL). The job therefore uses
+  # Go 1.25.12 with one runtime line changed: vdsoFindVersion returns 0 when
+  # the vDSO has no version definitions, as glibc does. Nothing else in the
+  # toolchain changes. A physical device needs no patch.
+  #
+  # What this covers: Bionic startup through fakecgo (cgo=0) and runtime/cgo
+  # (cgo=1), dlopen of system libraries, calls, errno, and C-to-Go callbacks,
+  # including from threads C creates, sixteen at once under GC, with the
+  # goroutine stack growing inside a callback, and from CallBatch. What it does
+  # not: the CPU is translated, so it is no evidence about real arm64 cores
+  # (memory ordering, PAC/BTI, vendor kernels and drivers). Informational like
+  # android-cross: not in ci-success.needs while Android is a preview.
+  android-emulator:
+    name: Android arm64 emulator (cgo=${{ matrix.cgo }})
+    runs-on: ubuntu-latest
+    needs: [lint, formatting]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cgo: ['0', '1']
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.12'
+          cache: true
+
+      - name: Patch the Go runtime for the ARM translation layer
+        shell: bash
+        run: |
+          # See the job comment: tolerate a vDSO without version definitions.
+          goroot="$RUNNER_TEMP/go"
+          cp -a "$(go env GOROOT)" "$goroot"
+          f="$goroot/src/runtime/vdso_linux.go"
+          perl -0pi -e 's/(func vdsoFindVersion\(info \*vdsoInfo, ver \*vdsoVersionKey\) int32 \{\n\tif !info\.valid) \{/$1 || info.verdef == nil {/' "$f"
+          grep -q 'if !info.valid || info.verdef == nil {' "$f" || { echo "vdsoFindVersion patch did not apply" >&2; exit 1; }
+          echo "GOROOT=$goroot" >> "$GITHUB_ENV"
+          echo "GOTOOLCHAIN=local" >> "$GITHUB_ENV"
+          echo "$goroot/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android NDK r29 and the API 34 system image
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          # The image download sometimes stalls; retry it here, so the
+          # emulator action finds it installed.
+          for i in 1 2 3; do
+            timeout 600 sdkmanager "system-images;android-34;google_apis;x86_64" >/dev/null && break
+            echo "system image download attempt $i failed" >&2
+            [ "$i" = 3 ] && exit 1
+          done
+
+      - name: Build Android arm64 test binaries
+        shell: bash
+        env:
+          CGO_ENABLED: ${{ matrix.cgo }}
+        run: |
+          go version
+          cc="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
+          mkdir -p android-tests
+          export GOOS=android GOARCH=arm64 CC="$cc"
+          go test -c -o android-tests/ffi.test ./ffi
+          if [ "$CGO_ENABLED" = 0 ]; then
+            # The fakecgo tests (Bionic layouts, runtime hooks) are !cgo only.
+            go test -c -o android-tests/fakecgo.test ./internal/fakecgo
+          fi
+          "$cc" -shared -fPIC -O2 -pthread -o android-tests/libstructtest.so ffi/testdata/structtest.c
+          file android-tests/*
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the tests on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: scripts/test-android-device.sh android-tests -test.v -test.count=1 -test.timeout=30m
+
   # Unit tests on every production target with a hosted runner, with the
   # minimum Go version from go.mod.
   # Tested under both CGO_ENABLED=0 (fakecgo path) and CGO_ENABLED=1 (real
@@ -1272,9 +1383,9 @@ jobs:
           echo "✅ Lint: PASSED (linux/amd64 + every other target via lint-targets)"
           echo "✅ Formatting: PASSED"
           echo "✅ Platform Matrix: PASSED (build, link and trampoline symbol per target)"
-          echo "   - full FFI: linux, darwin, windows, freebsd, netbsd (amd64 + arm64);"
-          echo "               runtime evidence per target: docs/PLATFORMS.md"
-          echo "   - reduced:  android/arm64 (no callbacks), windows/386 (loader only)"
+          echo "   - full FFI: linux, darwin, windows, freebsd, netbsd (amd64 + arm64),"
+          echo "               android/arm64 (preview); evidence: docs/PLATFORMS.md"
+          echo "   - reduced:  windows/386 (loader only)"
           echo "   - pending:  linux 386/arm/loong64/ppc64le/riscv64/s390x"
           echo "✅ purego coexistence: PASSED (-tags nofakecgo)"
           echo "✅ Tests: PASSED (CGO_ENABLED=0 and CGO_ENABLED=1)"
