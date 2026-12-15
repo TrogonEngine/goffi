@@ -24,6 +24,7 @@ func captureABI(out *abiCapture)
 
 func captureCall(t *testing.T, argTypes []*types.TypeDescriptor, args []unsafe.Pointer) abiCapture {
 	t.Helper()
+	skipWithoutCgocall(t)
 	var out abiCapture
 
 	argTypes = append([]*types.TypeDescriptor{types.PointerTypeDescriptor}, argTypes...)

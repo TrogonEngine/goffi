@@ -82,8 +82,6 @@ GOFFI_LIBFFI_ONLY=struct_overaligned,test-call CGO_ENABLED=1 go test -tags goffi
 | Windows arm64 | yes | clang from MSYS2 CLANGARM64 (Go 1.25 job); the runner's clang, if it has one (Go stable job) |
 | FreeBSD amd64, arm64 | yes (VM; arm64 on FreeBSD 15.1 under QEMU, Go stable only) | cc (clang) |
 | NetBSD amd64, arm64 | yes (VM; arm64 under QEMU, Go stable only) | cc (gcc) |
-| Linux amd64, musl | yes (Alpine) | gcc |
-| Linux arm64, musl | yes (Alpine) | gcc |
 | Android arm64 | built only: no arm64 Android runner | — |
 
 ## What goffi supports

@@ -17,6 +17,7 @@ func TestFreeLibrary(t *testing.T) {
 	// Test successful free
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 
@@ -42,6 +43,7 @@ func TestCallFunctionContext(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)

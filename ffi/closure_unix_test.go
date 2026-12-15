@@ -19,6 +19,7 @@ import (
 func callClosure(t *testing.T, cif *types.CallInterface, fn uintptr, ret unsafe.Pointer, args ...unsafe.Pointer) {
 	t.Helper()
 	if _, err := CallFunction(cif, *(*unsafe.Pointer)(unsafe.Pointer(&fn)), ret, args); err != nil {
+		skipIfStatic(t, err)
 		t.Fatal(err)
 	}
 }
