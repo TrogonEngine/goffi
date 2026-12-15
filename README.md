@@ -29,7 +29,7 @@ See [platform notes](docs/PLATFORMS.md) and [ABI tests](docs/ABI_CONFORMANCE.md)
 `CGO_ENABLED=0` still uses the system loader and libc. musl systems such as Alpine are not supported.
 For a fully static build, add `-tags goffi_static`. This disables library loading and errno capture.
 
-With cgo on, a Linux build that also links other cgo code, or uses `-linkmode=external`, `c-shared` or `c-archive`, needs `-tags goffi_cgo_dl`: goffi then loads libraries through cgo. It cannot be combined with `goffi_static`. FreeBSD can still [fail at link time](https://github.com/go-webgpu/goffi/issues/72). With purego and cgo off, use `-tags nofakecgo` so only purego supplies the runtime shims.
+With cgo on, Linux and FreeBSD amd64 builds load libraries through cgo, so goffi links next to other cgo code and with `-linkmode=external`, `c-shared` or `c-archive` ([#72](https://github.com/go-webgpu/goffi/issues/72) is fixed in this fork). `-tags goffi_dynimport` keeps the older dynamic-import stubs, which only link internally. On FreeBSD arm64 that loader is opt-in with `-tags goffi_cgo_dl`, because Go links cgo binaries there with GNU `ld.bfd` (`pkg install binutils`); elsewhere `goffi_cgo_dl` is accepted and changes nothing. With purego and cgo off, use `-tags nofakecgo` so only purego supplies the runtime shims.
 
 [Architecture](docs/ARCHITECTURE.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE)
 

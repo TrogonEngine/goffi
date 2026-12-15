@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build linux && cgo && (android || goffi_cgo_dl) && (amd64 || arm64) && !(android && amd64) && !goffi_static
+//go:build cgo && !goffi_static && (amd64 || arm64) && ((linux && (android || !goffi_dynimport) && !(android && amd64)) || (freebsd && !goffi_dynimport && (amd64 || goffi_cgo_dl)))
 
 package syscall
 
 import "github.com/go-webgpu/goffi/internal/dl"
 
 // errnoFnAddr is the errno accessor's address, taken through cgo once:
-// Bionic's __errno on Android, __errno_location on glibc.
+// Bionic's __errno on Android, __error on FreeBSD, __errno_location on glibc.
 var errnoFnAddr = dl.ErrnoAddr()
 
 // ErrnoFnAddr returns the errno accessor's address. It is never zero here: the
