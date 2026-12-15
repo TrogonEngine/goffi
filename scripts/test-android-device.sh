@@ -28,14 +28,27 @@ shopt -s nullglob
 tests=("$dir"/*.test)
 [[ ${#tests[@]} -gt 0 ]] || { echo "no *.test binaries in $dir" >&2; exit 2; }
 
+# A device that has just booted can be too short of memory to start a shell
+# ("fork failed: Out of memory"). Only the setup commands go through here: they
+# are safe to repeat, and a test binary must never get a second chance.
+setup() {
+	local try
+	for try in 1 2 3 4 5; do
+		"$adb" shell "$@" && return 0
+		echo "adb shell $* failed (try $try of 5)" >&2
+		sleep 5
+	done
+	return 1
+}
+
 "$adb" wait-for-device
 echo "device: $("$adb" shell getprop ro.product.model | tr -d '\r')," \
 	"API $("$adb" shell getprop ro.build.version.sdk | tr -d '\r')," \
 	"ABIs $("$adb" shell getprop ro.product.cpu.abilist | tr -d '\r')," \
 	"native bridge $("$adb" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
 
-"$adb" shell rm -rf "$remote"
-"$adb" shell mkdir -p "$remote"
+setup rm -rf "$remote"
+setup mkdir -p "$remote"
 env=()
 if [[ -f "$dir/libstructtest.so" ]]; then
 	"$adb" push "$dir/libstructtest.so" "$remote/libstructtest.so" >/dev/null
@@ -46,7 +59,7 @@ failed=0
 for t in "${tests[@]}"; do
 	name=$(basename "$t")
 	"$adb" push "$t" "$remote/$name" >/dev/null
-	"$adb" shell chmod 755 "$remote/$name"
+	setup chmod 755 "$remote/$name"
 	echo "=== $name ${flags[*]}"
 	# adb shell returns the remote status only with the shell v2 protocol;
 	# print it as well, so an old adb or a dropped connection cannot pass.
