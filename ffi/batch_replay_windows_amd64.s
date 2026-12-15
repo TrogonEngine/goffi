@@ -6,7 +6,9 @@
 // called as a C function through syscall.SyscallN, so it follows the
 // Microsoft x64 calling convention: CX holds calls, DX holds n.
 //
-// calls points at n records of nine words, {fn, a1..a8}. Each fn is
+// calls points at n records of ten words, {fn, a1..a8, fixed}; fixed is
+// not read, since the Microsoft x64 convention passes variadic integer arguments like fixed
+// ones. Each fn is
 // called with a1-a4 in CX, DX, R8, R9 and a5-a8 on the stack above the
 // 32-byte shadow area the convention reserves for the callee; a function
 // taking fewer arguments ignores the rest. R12 and R13 are callee-saved, so
@@ -43,7 +45,7 @@ loop:
 	MOVQ  32(R12), R9 // a4
 	MOVQ  0(R12), AX  // fn
 	CALL  AX
-	ADDQ  $72, R12
+	ADDQ  $80, R12
 	DECQ  R13
 	JMP   loop
 

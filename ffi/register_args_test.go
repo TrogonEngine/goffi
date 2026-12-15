@@ -20,6 +20,7 @@ import (
 func TestRegisterArgsMixedClasses(t *testing.T) {
 	handle, err := LoadLibrary(systemLibM(t))
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -87,6 +88,7 @@ func TestRegisterArgsInterleavedVariadic(t *testing.T) {
 	}
 	handle, err := LoadLibrary(systemLibC(t))
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary: %v", err)
 	}
 	defer FreeLibrary(handle)

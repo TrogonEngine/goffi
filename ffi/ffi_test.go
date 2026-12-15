@@ -64,6 +64,7 @@ func TestCallPrintf(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 	sym, err := GetSymbol(handle, funcName)
@@ -123,6 +124,7 @@ func TestPointerArgumentPassing(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -179,6 +181,7 @@ func TestIntegerArgumentTypes(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)
@@ -842,6 +845,7 @@ func TestFloat32ArgEncoding(t *testing.T) {
 	// failure to load them is a test failure, not a reason to skip.
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary(%s) failed: %v", libName, err)
 	}
 	defer FreeLibrary(handle)
@@ -963,6 +967,7 @@ func TestUnixStackSpill7Args(t *testing.T) {
 
 	handle, err := LoadLibrary(libName)
 	if err != nil {
+		skipIfStatic(t, err)
 		t.Fatalf("LoadLibrary failed: %v", err)
 	}
 	defer FreeLibrary(handle)

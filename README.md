@@ -23,11 +23,10 @@ The [simple example](examples/simple/main.go) loads a library, resolves a symbol
 | [Android](docs/ANDROID.md) | arm64 API 29+ preview, callbacks disabled |
 
 See [platform notes](docs/PLATFORMS.md) and [ABI tests](docs/ABI_CONFORMANCE.md).
-On FreeBSD with cgo off, add `-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std` to `go build`.
 
 ## Linking modes (Linux)
 
-`CGO_ENABLED=0` still uses the system loader and libc. See the [musl guide](docs/MUSL.md) for Alpine.
+`CGO_ENABLED=0` still uses the system loader and libc. musl systems such as Alpine are not supported.
 For a fully static build, add `-tags goffi_static`. This disables library loading and errno capture.
 
 With cgo on, Linux and FreeBSD amd64 builds load libraries through cgo, so goffi links next to other cgo code and with `-linkmode=external`, `c-shared` or `c-archive` ([#72](https://github.com/go-webgpu/goffi/issues/72) is fixed in this fork). `-tags goffi_dynimport` keeps the older dynamic-import stubs, which only link internally. On FreeBSD arm64 that loader is opt-in with `-tags goffi_cgo_dl`, because Go links cgo binaries there with GNU `ld.bfd` (`pkg install binutils`); elsewhere `goffi_cgo_dl` is accepted and changes nothing. With purego and cgo off, use `-tags nofakecgo` so only purego supplies the runtime shims.

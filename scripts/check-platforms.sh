@@ -23,7 +23,6 @@
 set -uo pipefail
 
 MODULE="github.com/go-webgpu/goffi"
-FAKECGO_STD="-gcflags=${MODULE}/internal/fakecgo=-std"
 VERBOSE="${1:-}"
 
 cd "$(dirname "$0")/.."
@@ -32,10 +31,9 @@ ROOT="$(pwd)"
 # ---------------------------------------------------------------------------
 # The matrix. Format: goos/goarch|tier|extra go build flags
 #
-# FreeBSD needs the fakecgo=-std gcflag because its fakecgo shim uses
-# //go:cgo_export_dynamic to publish environ/__progname. NetBSD does not: its
-# shim keeps the //go:linkname definitions only, the same as Go's own
-# runtime/cgo and purego, both of which run on NetBSD without the export.
+# No target needs extra flags. FreeBSD's fakecgo publishes environ and
+# __progname without //go:cgo_export_dynamic (internal/fakecgo/freebsd.go),
+# so it builds without -gcflags=.../internal/fakecgo=-std.
 # ---------------------------------------------------------------------------
 TARGETS=(
   # --- Tier 1: full FFI, exercised by the runtime test matrix -------------
@@ -49,8 +47,8 @@ TARGETS=(
   # --- Tier 2: full FFI; runtime evidence per docs/PLATFORMS.md ----------
   # FreeBSD amd64 and NetBSD amd64 run the suite in VMs; the arm64 rows are
   # build/link verified only (no practical arm64 VM).
-  "freebsd/amd64|full|${FAKECGO_STD}"
-  "freebsd/arm64|full|${FAKECGO_STD}"
+  "freebsd/amd64|full|"
+  "freebsd/arm64|full|"
   "netbsd/amd64|full|"
   "netbsd/arm64|full|"
 

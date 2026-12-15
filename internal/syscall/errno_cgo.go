@@ -8,8 +8,7 @@ package syscall
 import "github.com/go-webgpu/goffi/internal/dl"
 
 // errnoFnAddr is the errno accessor's address, taken through cgo once:
-// Bionic's __errno on Android, __error on FreeBSD, __errno_location on glibc
-// and musl.
+// Bionic's __errno on Android, __error on FreeBSD, __errno_location on glibc.
 var errnoFnAddr = dl.ErrnoAddr()
 
 // ErrnoFnAddr returns the errno accessor's address. It is never zero here: the

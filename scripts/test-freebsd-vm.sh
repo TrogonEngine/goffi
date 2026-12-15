@@ -33,11 +33,10 @@ go env GOOS GOARCH CC
 # the script fails at the end if either did.
 failed=""
 
-# With CGO_ENABLED=0, internal/fakecgo must be compiled as a std package so
-# that its //go:cgo_export_dynamic directives are accepted on FreeBSD.
+# A plain build: CGO_ENABLED=0 needs no -gcflags on FreeBSD
+# (internal/fakecgo/freebsd.go).
 echo "=> go test CGO_ENABLED=0"
-CGO_ENABLED=0 go test -count=1 -v \
-	-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std ./... ||
+CGO_ENABLED=0 go test -count=1 -v ./... ||
 	failed="$failed CGO_ENABLED=0"
 
 echo "=> go test CGO_ENABLED=1"
