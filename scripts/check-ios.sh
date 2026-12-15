@@ -63,7 +63,7 @@ build_for() {
 		# -unsafeptr=false: ffi/dl_darwin.go turns the handles dlopen and dlsym
 		# return (C memory, never Go memory) into unsafe.Pointer on purpose.
 		go vet -unsafeptr=false ./types ./ffi
-		go build -o "$WORK/simple-$sdk" ./examples/simple
+		(cd examples/simple && go build -o "$WORK/simple-$sdk" .) # its own module
 		go test -c -o "$out" ./ffi
 	)
 	check_platform "$WORK/simple-$sdk" "$platform"
