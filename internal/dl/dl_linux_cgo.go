@@ -104,7 +104,7 @@ func takeDlerror(msg *C.char) string {
 }
 
 // ErrnoAddr returns the address of the errno accessor for the syscall
-// package: Bionic's __errno on Android, __errno_location on glibc and musl.
+// package: Bionic's __errno on Android, __errno_location on glibc.
 // The returned address is called by syscallN immediately after the target C
 // function, while execution remains on the same OS thread.
 func ErrnoAddr() uintptr {

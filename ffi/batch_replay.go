@@ -15,6 +15,7 @@ var batchReplayPC uintptr
 var (
 	batchProbePC       uintptr
 	batchProbeOut      [4][8]uint64
+	batchProbeStack    [4][8]uint64 // arm64: the first eight stack slots
 	batchProbeCalls    uint64
 	batchProbeMisalign uint64
 )

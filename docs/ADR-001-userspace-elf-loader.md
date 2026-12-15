@@ -44,7 +44,7 @@ optional userspace ELF loader follow-up.
 
 ## Non-goals
 
-- Full glibc / musl loader compatibility.
+- Full glibc loader compatibility.
 - Loading arbitrary untrusted `.so` from the network.
 - Default-on behavior for release builds.
 - Mach-O / PE loaders in v0 (Linux amd64 first, then arm64).
@@ -73,8 +73,7 @@ reject relative paths and `LD_LIBRARY_PATH` search in v0.
 | Alternative | Why not primary |
 |-------------|-----------------|
 | Document-only | Does not meet static + FFI consumer need |
-| musl-dynamic Alpine | Valid container story; not `FROM scratch` |
-| Embed `ld.so` | Not Pure Go; redistributes glibc/musl loader |
+| Embed `ld.so` | Not Pure Go; redistributes the glibc loader |
 | External linker `-static` | Fights CGO_ENABLED=0; still no useful `dlopen` |
 
 ## Consequences

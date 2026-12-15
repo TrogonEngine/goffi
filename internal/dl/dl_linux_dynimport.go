@@ -16,7 +16,7 @@ package dl
 // itself. We still ask the dynamic linker for "libdl.so.2" because
 //   (a) the stub exists on every glibc release shipped with that version, so
 //       SONAME-based lookups keep working, and
-//   (b) older glibc (< 2.34) and musl still ship the real libdl.so.2.
+//   (b) older glibc (< 2.34) still ships the real libdl.so.2.
 // Either way, ld.so resolves the symbols via the normal scope rules and the
 // caller never has to care which .so they ended up in.
 

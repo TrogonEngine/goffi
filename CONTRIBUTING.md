@@ -98,9 +98,7 @@ Use the Apache-2.0 header only for code actually copied or adapted from [purego]
      GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 golangci-lint run --allow-serial-runners ./...
    done
    for a in amd64 arm64; do
-     GOOS=freebsd GOARCH=$a CGO_ENABLED=0 \
-       GOFLAGS=-gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std \
-       golangci-lint run --allow-serial-runners ./...
+     GOOS=freebsd GOARCH=$a CGO_ENABLED=0 golangci-lint run --allow-serial-runners ./...
    done
    ```
    Never lint another target with `--build-tags linux`: a GOOS-named tag adds `*_linux.go` files to the host's files instead of switching the target.

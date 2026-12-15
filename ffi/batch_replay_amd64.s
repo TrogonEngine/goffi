@@ -7,7 +7,9 @@
 // runtime.cgocall), so it runs on the system stack and follows the System V
 // AMD64 calling convention: DI holds calls, SI holds n.
 //
-// calls points at n records of nine words, {fn, a1..a8}. Each fn is
+// calls points at n records of ten words, {fn, a1..a8, fixed}; fixed is
+// not read, since System V passes variadic integer arguments like fixed
+// ones. Each fn is
 // called with a1-a6 in DI, SI, DX, CX, R8, R9 and a7, a8 on the stack; a
 // function taking fewer arguments ignores the rest. AL is zeroed, which a
 // variadic callee reads as "no vector registers used". R12 and R13 are
@@ -43,7 +45,7 @@ loop:
 	MOVQ  0(R12), R10 // fn
 	XORL  AX, AX
 	CALL  R10
-	ADDQ  $72, R12
+	ADDQ  $80, R12
 	DECQ  R13
 	JMP   loop
 

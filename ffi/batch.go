@@ -15,12 +15,19 @@ import (
 // bits of their word, extended as the function's type requires (zero for
 // unsigned, sign for signed).
 //
+// For a variadic function (printf, ioctl, fcntl), FixedArgs is the number of
+// arguments before the "...": Args[:FixedArgs] are the fixed ones and the
+// rest are the variadic ones. It is 0 for a function that is not variadic.
+// Only Apple's arm64 convention passes the two kinds differently, but set it
+// on every platform.
+//
 // The layout is fixed, since the replay routines read it: Fn at offset 0,
-// Args[i] at offset 8+8*i, 72 bytes in all (on the 64-bit platforms, the
-// only ones with a replay routine).
+// Args[i] at offset 8+8*i, FixedArgs at 72, 80 bytes in all (on the 64-bit
+// platforms, the only ones with a replay routine).
 type BatchCall struct {
-	Fn   unsafe.Pointer
-	Args [8]uintptr
+	Fn        unsafe.Pointer
+	Args      [8]uintptr
+	FixedArgs int
 }
 
 // CallBatch calls each function of calls in order, on the calling thread,
@@ -35,10 +42,10 @@ type BatchCall struct {
 // its stack slot, as the platform's C calling convention places an integer
 // or pointer argument. Floating-point and struct arguments are not
 // supported: pass a pointer to them instead. Results and errno are not
-// returned. Variadic functions work where the convention passes variadic
-// integer arguments like fixed ones (System V AMD64, Microsoft x64, AAPCS64
-// on Linux, the BSDs and Windows), but not on macOS arm64, where Apple's
-// convention puts every variadic argument on the stack.
+// returned. A variadic function takes its integer and pointer arguments with
+// FixedArgs set: on macOS arm64, where Apple's convention puts every
+// variadic argument in its own 8-byte stack slot, the replay passes
+// Args[FixedArgs:] there; elsewhere they go where fixed arguments go.
 //
 // A pointer argument stored in Args is a uintptr, so the garbage collector
 // neither sees it nor keeps its target alive: the caller keeps every Go
