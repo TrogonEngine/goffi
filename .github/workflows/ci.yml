@@ -666,8 +666,13 @@ jobs:
   # macos-15-intel is darwin/amd64. scripts/test-macos.sh runs what the test,
   # test-go-stable and link-compat jobs run on the other systems, on the
   # minimum and the stable Go, with cgo off and on.
+  #
+  # Paused since 2026-12-15: GitHub has too few macOS machines, and most jobs
+  # ended without getting one. To turn it on again, delete the `if` below
+  # and put test-macos back into the `needs` it was taken out of.
   test-macos:
     name: Test - ${{ matrix.os }} (all modes)
+    if: false
     runs-on: ${{ matrix.os }}
     needs: [lint, formatting]
     timeout-minutes: 90
@@ -1126,7 +1131,7 @@ jobs:
   # Quality gate - Coverage threshold enforcement
   quality-gate:
     name: Quality Gate
-    needs: [test, test-macos]
+    needs: [test]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -1253,7 +1258,7 @@ jobs:
     name: CI Success
     # android-cross is deliberately absent: Android is a preview platform
     # (see the note above the android-cross job).
-    needs: [lint, lint-targets, formatting, platform-matrix, purego-coexistence, test, test-macos, test-go-stable, test-cgo-dl, test-older-glibc, link-compat, tag-conflict, test-freebsd, test-netbsd, benchmarks, quality-gate, elf-linking]
+    needs: [lint, lint-targets, formatting, platform-matrix, purego-coexistence, test, test-go-stable, test-cgo-dl, test-older-glibc, link-compat, tag-conflict, test-freebsd, test-netbsd, benchmarks, quality-gate, elf-linking]
     runs-on: ubuntu-latest
     if: success()
     steps:
