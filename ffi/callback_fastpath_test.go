@@ -287,6 +287,9 @@ func TestCallbackFastPath_MatchesReflect(t *testing.T) {
 // Every case of the type switch has an entry in fpSigs, so a fast path added
 // without a test fails here.
 func TestCallbackFastPath_TableCoversSwitch(t *testing.T) {
+	if runtime.GOOS == "ios" {
+		t.Skip("reads ffi/callback_fastpath.go, and the simulator does not run the test in the source directory")
+	}
 	src, err := os.ReadFile("callback_fastpath.go")
 	if err != nil {
 		t.Fatal(err)

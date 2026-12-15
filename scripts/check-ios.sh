@@ -97,10 +97,11 @@ if [[ "$WHAT" == all || "$WHAT" == simulator ]]; then
 	# simctl spawn runs a command-line binary inside the simulator; it
 	# passes SIMCTL_CHILD_* variables to the child without the prefix.
 	set +e
-	SIMCTL_CHILD_GOFFI_IOS=1 xcrun simctl spawn "$udid" "$WORK/ffi-sim.test" -test.count=1 -test.v 2>&1 | tee "$WORK/sim.log"
+	SIMCTL_CHILD_CI="${CI:-}" xcrun simctl spawn "$udid" "$WORK/ffi-sim.test" -test.count=1 -test.v 2>&1 | tee "$WORK/sim.log"
 	status=${PIPESTATUS[0]}
 	set -e
-	grep -E '^(--- (FAIL|SKIP)|FAIL|PASS|ok)' "$WORK/sim.log" | sort | uniq -c | sort -rn | head -40 || true
+	grep -E '^ *--- FAIL' "$WORK/sim.log" || true
+	grep -oE '^--- (PASS|FAIL|SKIP)' "$WORK/sim.log" | sort | uniq -c || true
 	if [[ $status -ne 0 ]] || ! grep -qx PASS "$WORK/sim.log"; then
 		echo "ffi tests failed on the iOS simulator (exit $status)" >&2
 		exit 1
