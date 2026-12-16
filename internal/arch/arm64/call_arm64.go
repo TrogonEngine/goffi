@@ -42,6 +42,7 @@ func (i *Implementation) StackArgBytes(cif *types.CallInterface) (need, limit ui
 //   - Apple platforms when an argument may go on the stack: their stack
 //     arguments are packed by size, and variadic ones always go on the stack;
 //   - a Windows variadic call, which takes no V registers;
+//   - descriptors that need a wider or more aligned stack slot;
 //   - more than nRegs+smallStackWords arguments, which could need more stack
 //     than executeScalars keeps.
 func scalarsOnly(cif *types.CallInterface) bool {
@@ -56,7 +57,8 @@ func scalarsOnly(cif *types.CallInterface) bool {
 		return false
 	}
 	for _, t := range cif.ArgTypes {
-		if t == nil || t.Kind == types.VoidType || t.Kind == types.StructType || t.Kind > types.PointerType {
+		if t == nil || t.Kind <= types.VoidType || t.Kind > types.PointerType || t.Kind == types.StructType ||
+			t.Alignment > 8 || t.Size > 8 {
 			return false
 		}
 	}

@@ -44,9 +44,10 @@ func scalarsOnly(cif *types.CallInterface) bool {
 		return false
 	}
 	for _, t := range cif.ArgTypes {
-		// A scalar aligned to more than its stack word (only a CallInterface
-		// filled in by hand has one) takes the general path, which aligns it.
-		if t == nil || t.Kind == types.StructType || t.Alignment > 8 {
+		// Hand-built call interfaces can specify nonstandard sizes and
+		// alignments. Keep the general path's bounds and placement checks.
+		if t == nil || t.Kind <= types.VoidType || t.Kind > types.PointerType || t.Kind == types.StructType ||
+			t.Alignment > 8 || t.Size > 8 {
 			return false
 		}
 	}

@@ -50,21 +50,27 @@ Every goffi call traverses four layers:
 
 ### Layer 1: Call Interface (CIF) Pre-computation
 
-Unlike reflect-based approaches, goffi classifies arguments and computes stack layout **once** at preparation time:
+Prepare a call interface once per function signature. Preparation validates
+the descriptors, checks the stack space and records how to return the result.
+Each call still places the argument values in registers and on the stack.
 
 ```go
-cif := &types.CallInterface{}
-ffi.PrepareCallInterface(cif, types.DefaultCall,
-    types.UInt64TypeDescriptor,                            // return type
-    []*types.TypeDescriptor{types.PointerTypeDescriptor},  // arg types
+var cif types.CallInterface
+err := ffi.PrepareCallInterface(&cif, types.DefaultCall,
+    types.UInt64TypeDescriptor,
+    []*types.TypeDescriptor{types.PointerTypeDescriptor},
 )
-
-// cif now contains:
-// - Argument classification (GP register / SSE register / stack)
-// - Stack size and alignment
-// - Flags bitmask for assembly dispatch
-// Reuse cif for all subsequent calls — zero allocation per call.
+if err != nil {
+    return err
+}
 ```
+
+On System V amd64 and ARM64, ordinary scalar arguments can use a shorter
+path. A small call uses only registers. Larger calls can also use up to
+16 stack words, with one word per spilled argument. The general path
+handles struct arguments, unusual alignment and signatures that need
+more space. Apple ARM64 stack packing and Windows ARM64 variadic calls
+also require the general path.
 
 ### Layer 2: runtime.cgocall
 

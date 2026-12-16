@@ -45,6 +45,10 @@ func TestScalarsOnly(t *testing.T) {
 		{"struct result in registers", pair, []*types.TypeDescriptor{i64}, true},
 		{"struct result in memory", big, []*types.TypeDescriptor{i64}, false},
 		{"argument aligned past its word", void, []*types.TypeDescriptor{overAligned}, false},
+		{"void argument", void, []*types.TypeDescriptor{void}, false},
+		{"negative kind", void, []*types.TypeDescriptor{{Kind: -1}}, false},
+		{"unknown kind", void, []*types.TypeDescriptor{{Kind: types.PointerType + 1}}, false},
+		{"wide stack argument", void, append(n(i64, sysvGPRs), &types.TypeDescriptor{Kind: types.SInt64Type, Size: 16, Alignment: 8}), false},
 		{"argument without a type", void, []*types.TypeDescriptor{i64, nil}, false},
 	} {
 		cif := &types.CallInterface{ReturnType: c.ret, ArgTypes: c.args, ArgCount: len(c.args)}
