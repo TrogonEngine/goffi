@@ -39,7 +39,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+        # macOS is paused with test-macos in ci.yml; add macos-latest back with it.
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
     env:
       CGO_ENABLED: '0'
       BENCH: 'BenchmarkGoffi|ErrnoOverhead|StructArg16|CallShape|CallBatch'
