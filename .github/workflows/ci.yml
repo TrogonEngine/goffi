@@ -499,6 +499,9 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # The default (2560 MB) ran out of memory right after boot: adb shell
+          # failed with "fork failed: Out of memory" before any test started.
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: scripts/test-android-device.sh android-tests -test.v -test.count=1 -test.timeout=30m
