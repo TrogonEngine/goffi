@@ -392,6 +392,31 @@ jobs:
           version: latest
           args: --config=.golangci.yml --timeout=5m
 
+  # iOS is cgo-only: Go links every iOS program with Apple's toolchain and
+  # reaches it only through cgo, so CGO_ENABLED=0 GOOS=ios fails in the Go
+  # linker before goffi is involved. goffi's code on iOS is its darwin code.
+  # scripts/check-ios.sh builds and vets for iphoneos and the simulator,
+  # checks each Mach-O platform, then runs the ffi tests inside an iPhone
+  # simulator. One job, because macOS runners are scarce.
+  ios:
+    name: iOS arm64 cgo (device and simulator)
+    # Off with the other macOS jobs: GitHub has no runners for them.
+    if: false
+    runs-on: macos-latest
+    needs: [lint, formatting]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: true
+
+      - name: Build and test for iOS
+        run: scripts/check-ios.sh
+
   # Android arm64: run the ffi test binary, callbacks included, on Android.
   #
   # GitHub's arm64 runners expose no /dev/kvm ("HYP mode not available") and
