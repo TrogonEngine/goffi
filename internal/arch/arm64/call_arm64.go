@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"unsafe"
 
+	"github.com/trogonengine/goffi/internal/arch/argcopy"
 	gosyscall "github.com/trogonengine/goffi/internal/syscall"
 	"github.com/trogonengine/goffi/types"
 )
@@ -177,9 +178,13 @@ func (i *Implementation) Execute(
 		gpr    [8]uintptr
 		fpr    [8]uint64
 		small  [smallStackWords]uintptr
-		pinner runtime.Pinner
+		copies *argcopy.Copies
 	)
-	defer pinner.Unpin()
+	defer func() {
+		if copies != nil {
+			copies.Put()
+		}
+	}()
 	stack := small[:]
 	stackMem := unsafe.Slice((*byte)(unsafe.Pointer(&small[0])), len(small)*8)
 	gprMem := unsafe.Slice((*byte)(unsafe.Pointer(&gpr[0])), len(gpr)*8)
@@ -216,11 +221,11 @@ func (i *Implementation) Execute(
 		if loc.byRef {
 			// A composite larger than 16 bytes is passed as a pointer to a
 			// copy owned by the caller, so the callee may modify it without
-			// touching the Go value. The copy is pinned for the call.
-			cp := make([]byte, t.Size)
-			copy(cp, unsafe.Slice((*byte)(val), t.Size))
-			pinner.Pin(&cp[0])
-			ptr := uintptr(unsafe.Pointer(&cp[0]))
+			// touching the Go value.
+			if copies == nil {
+				copies = argcopy.Get()
+			}
+			ptr := copies.Copy(val, t.Size)
 			if loc.kind == locGPR {
 				gpr[loc.reg] = ptr
 			} else {
@@ -278,6 +283,7 @@ func (i *Implementation) Execute(
 	ret1, ret2, fret, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, fpr, stack[:stackWords], r8, errnoFn)
 
 	runtime.KeepAlive(avalue)
+	runtime.KeepAlive(copies)
 
 	// Handle return value based on type
 	return capturedErrno, i.handleReturn(cif, rvalue, uint64(ret1), uint64(ret2), fret)

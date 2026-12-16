@@ -6,11 +6,13 @@ Call native libraries from Go without a C compiler: structs, variadic functions 
 
 ## Install
 
+**Requirements:** Go 1.25 or newer
+
 ```sh
 go get github.com/trogonengine/goffi@main
 ```
 
-Import `github.com/trogonengine/goffi/ffi` and `github.com/trogonengine/goffi/types`. Needs Go 1.25 or later. Use `@main`: the older tags come from upstream and carry its module path.
+Import `github.com/trogonengine/goffi/ffi` and `github.com/trogonengine/goffi/types`. Use `@main`: the older tags come from upstream and carry its module path.
 
 ## Try it
 
