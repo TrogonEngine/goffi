@@ -173,7 +173,7 @@ The ABI is verified against real C callers and callees: `TestMain` in `ffi/struc
 - the stack layout: by-value structs of 40, 64 and 96 bytes (webgpu.h shapes), 24 stack words, 9–16 byte structs that must go to the stack whole, nested float structs, too many arguments as an error, in calls and callbacks (`stack_layout_e2e_test.go`); an out-pointer written after the goroutine stack moved (`pointer_contract_e2e_test.go`);
 - callbacks called from C: float arguments and results, stack arguments, foreign threads (`callback_float_e2e_test.go`, `callback_stack_e2e_test.go`, `callback_cthread_test.go`).
 
-The test library is built with `$CC` (default `gcc`; the FreeBSD CI job uses the base system `cc`). The tests skip only on Android (test binaries run on the device), in a `goffi_static` build, or when there is no C compiler for the test's architecture; with `GOFFI_REQUIRE_TESTLIB=1`, which CI sets wherever such a compiler exists, a missing compiler fails the run as well. A library that fails to build or load always fails the run. CI runs them on Linux, macOS and Windows (amd64 and arm64) and on FreeBSD amd64; on windows-11-arm they skip, because the runner only has an x86-64 MinGW compiler.
+The test library is built with `$CC` (default `gcc`; the FreeBSD CI job uses the base system `cc`). The tests skip only on Android without `GOFFI_STRUCTTEST_LIB` (test binaries run on the device, which has no compiler; the Android CI job cross-builds the library and names it there), in a `goffi_static` build, or when there is no C compiler for the test's architecture; with `GOFFI_REQUIRE_TESTLIB=1`, which CI sets wherever such a compiler exists, a missing compiler fails the run as well. A library that fails to build or load always fails the run. CI runs them on Linux, macOS and Windows (amd64 and arm64) and on FreeBSD amd64; on windows-11-arm they skip, because the runner only has an x86-64 MinGW compiler.
 
 ---
 
@@ -284,7 +284,7 @@ cb := ffi.NewCallback(func(status, adapter, msg, ud uintptr) uintptr {
 // Pass cb (uintptr) as a function pointer argument to C code
 ```
 
-Signature rules differ per platform. On Unix, arguments may be integers of any width, `bool`, `float32`/`float64`, pointers and (amd64) structs, with zero or one result. On Windows, `syscall.NewCallback` requires `uintptr`-sized arguments and exactly one `uintptr`-sized result; floats must be passed as bits (`math.Float64bits`). On Android, `NewCallback` panics (see [ANDROID.md](ANDROID.md)).
+Signature rules differ per platform. On Unix, arguments may be integers of any width, `bool`, `float32`/`float64`, pointers and (amd64) structs, with zero or one result. On Windows, `syscall.NewCallback` requires `uintptr`-sized arguments and exactly one `uintptr`-sized result; floats must be passed as bits (`math.Float64bits`). Android arm64 follows the Unix arm64 rules (see [ANDROID.md](ANDROID.md)).
 
 ---
 
@@ -347,7 +347,7 @@ Under `-tags goffi_static`, dynamic loading is unavailable: `LoadLibrary` / `Get
 
 See README [Linking modes](../README.md#linking-modes-linux) and [ADR-001](./ADR-001-userspace-elf-loader.md). Helper: `scripts/check-elf-linking.sh`.
 
-**`CGO_ENABLED=1` on Linux and FreeBSD** ([#72](https://github.com/go-webgpu/goffi/issues/72)): goffi's `cgo_import_dynamic` stubs work only with the Go **internal** linker. `cmd/link` rejects a relocation from Go code to a dynamically imported symbol when it links externally (`cmd/link/internal/ld/data.go`; Darwin, OpenBSD, AIX and Solaris are exempt). A goffi-only `CGO_ENABLED=1` build links internally and works; any other cgo package in the binary, `-linkmode=external`, `c-shared` or `c-archive` switches to the external linker and the link fails. On Linux, `-tags goffi_cgo_dl` swaps the stubs for a cgo bridge, `internal/dl/dl_linux_cgo.go`, which calls `dlopen`, `dlsym` and the errno accessor through cgo, so any link mode works; goffi is then a cgo package, so the binary links externally by default, even when goffi is its only cgo code. Android cgo builds always use the bridge. Without the tag, `CGO_ENABLED=1` stays on the stubs and links internally. The three profiles, default, `goffi_cgo_dl` and `goffi_static`, are described in README [dl profiles](../README.md#dl-profiles-linux); `goffi_static` with `goffi_cgo_dl` fails to compile. The fix is discussed in [#104](https://github.com/go-webgpu/goffi/issues/104).
+**`CGO_ENABLED=1` on Linux and FreeBSD** ([#72](https://github.com/go-webgpu/goffi/issues/72)): goffi's `cgo_import_dynamic` stubs work only with the Go **internal** linker: `cmd/link` rejects a relocation from Go code to a dynamically imported symbol when it links externally (`cmd/link/internal/ld/data.go`; Darwin, OpenBSD, AIX and Solaris are exempt). So with cgo on, Linux and FreeBSD amd64 use a cgo bridge, `internal/dl/dl_cgo.go`, which calls `dlopen`, `dlsym` and the errno accessor (`__errno_location`, `__error` on FreeBSD, `__errno` on Android) through cgo, and every link mode works; goffi is then a cgo package, so the binary links externally by default. `-tags goffi_dynimport` keeps the stubs with cgo on (internal linking only). `CGO_ENABLED=0` always uses the stubs. On FreeBSD arm64 the bridge stays opt-in (`-tags goffi_cgo_dl`): Go links cgo binaries there externally with `-fuse-ld=bfd`, which needs binutils, while the stubs link internally with the base system alone. Elsewhere `goffi_cgo_dl`, the upstream opt-in tag for the bridge, is accepted and changes nothing; `goffi_static` with `goffi_cgo_dl` fails to compile.
 
 ### avalue Indirection Convention
 
@@ -451,7 +451,7 @@ go run github.com/trogonengine/goffi/cmd/variadic-test
 | **FreeBSD** | AMD64 | System V | Production (CI: tests in FreeBSD 14 and 15 VMs) |
 | **FreeBSD** | ARM64 | AAPCS64 | Cross-compiled in CI (build and test build; tests not run yet) |
 | **Linux** | ARM64 | AAPCS64 | Production |
-| **Android** | ARM64 | AAPCS64 (Bionic) | Guarded preview (API 29+, NDK r29) |
+| **Android** | ARM64 | AAPCS64 (Bionic) | Guarded preview (API 29+, NDK r29; tests on an emulator) |
 
 ---
 

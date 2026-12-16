@@ -43,10 +43,12 @@ var errNoCCompiler = errors.New("no C compiler for this target")
 // loading is a test failure, never a skip.
 func TestMain(m *testing.M) {
 	switch {
-	case runtime.GOOS == "android":
-		// Android test binaries run on-device, where invoking a host compiler
-		// is neither meaningful nor available.
-		structTestLibSkip = "android tests run on-device without a C compiler"
+	case runtime.GOOS == "android" && os.Getenv(structTestLibEnv) == "":
+		// Android test binaries run on-device, where there is no C compiler.
+		// The Android CI job cross-builds testdata/structtest.c with the NDK,
+		// pushes it next to the test binary and names it in
+		// GOFFI_STRUCTTEST_LIB, which the default case below loads.
+		structTestLibSkip = "android tests run on-device without a C compiler; set " + structTestLibEnv + " to a library built with the NDK"
 	case os.Getenv("GOFFI_ABI_CHILD") != "":
 		// A child process of TestABIConformance_Generated runs only that
 		// test. Its parent has the library loaded, and on Windows a loaded

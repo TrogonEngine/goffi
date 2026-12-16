@@ -12,8 +12,8 @@
 // backup: it depends only on old C style static linking rules.
 //
 // Android builds also satisfy the linux build term, so this declaration is
-// intentionally selected for Android/arm64. Outbound runtime.cgocall requires
-// iscgo even though goffi rejects Android C-to-Go callbacks at its public API.
+// intentionally selected for Android/arm64: outbound runtime.cgocall and
+// C-to-Go callbacks (runtime.cgocallback, extra Ms) both require iscgo.
 
 package fakecgo
 

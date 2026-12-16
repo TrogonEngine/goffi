@@ -21,6 +21,8 @@ func TestCallFunctionCapturesErrno(t *testing.T) {
 	switch runtime.GOOS {
 	case "linux":
 		libName = "libc.so.6"
+	case "android":
+		libName = "libc.so"
 	case "darwin":
 		libName = "libSystem.B.dylib"
 	case "freebsd":
@@ -81,6 +83,8 @@ func TestCallFunctionZeroErrnoOnSuccess(t *testing.T) {
 	switch runtime.GOOS {
 	case "linux":
 		libName = "libc.so.6"
+	case "android":
+		libName = "libc.so"
 	case "darwin":
 		libName = "libSystem.B.dylib"
 	case "freebsd":
@@ -160,6 +164,8 @@ func BenchmarkCallFunctionErrnoOverhead(b *testing.B) {
 	switch runtime.GOOS {
 	case "linux":
 		libName = "libc.so.6"
+	case "android":
+		libName = "libc.so"
 	case "darwin":
 		libName = "libSystem.B.dylib"
 	case "freebsd":

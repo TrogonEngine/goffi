@@ -28,6 +28,8 @@ func systemLibC(t testing.TB) string {
 	switch runtime.GOOS {
 	case "linux":
 		return "libc.so.6"
+	case "android":
+		return "libc.so"
 	case "darwin":
 		return "libSystem.B.dylib"
 	case "freebsd":
@@ -47,6 +49,8 @@ func systemLibM(t *testing.T) string {
 	switch runtime.GOOS {
 	case "linux":
 		return "libm.so.6"
+	case "android":
+		return "libm.so"
 	case "darwin":
 		return "libSystem.B.dylib"
 	case "freebsd":
