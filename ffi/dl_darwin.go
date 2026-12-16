@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/internal/dl"
+	"github.com/trogonengine/goffi/internal/dl"
 )
 
 // RTLD constants from <dlfcn.h> for dynamic library loading on macOS.

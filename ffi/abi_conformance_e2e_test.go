@@ -24,7 +24,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // TestABIConformance_Generated checks goffi against the C compiler on
@@ -53,6 +53,9 @@ func TestABIConformance_Generated(t *testing.T) {
 	if os.Getenv("GOFFI_ABI_CHILD") != "" {
 		abiChild(t)
 		return
+	}
+	if runtime.GOOS == "android" {
+		t.Skip("compiles the generated C cases at run time, and the Android device the test runs on has no C compiler")
 	}
 	seed, n := abiParams(t)
 	compilers := abiCompilers(t)

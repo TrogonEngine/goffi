@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && (amd64 || arm64)
+//go:build (linux || darwin || freebsd || netbsd) && (amd64 || arm64) && !(android && amd64)
 
 package ffi
 
 import (
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Helpers shared by the closure decoders of the platforms that have one.

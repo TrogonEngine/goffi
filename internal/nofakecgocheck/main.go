@@ -15,8 +15,8 @@ import (
 	"runtime"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/ffi"
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/ffi"
+	"github.com/trogonengine/goffi/types"
 )
 
 // notCode stands in for a C function pointer obtained without GetSymbol. The

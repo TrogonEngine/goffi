@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // A hand-built descriptor whose member declares a size far beyond its struct

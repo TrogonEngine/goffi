@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build (linux || darwin || freebsd) && (amd64 || arm64) && !android && !goffi_static
+//go:build (linux || darwin || freebsd) && (amd64 || arm64) && !(android && amd64) && !goffi_static
 
 package ffi
 
@@ -16,7 +16,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // The callback fast paths (callback_fastpath.go) must be indistinguishable
@@ -287,6 +287,9 @@ func TestCallbackFastPath_MatchesReflect(t *testing.T) {
 // Every case of the type switch has an entry in fpSigs, so a fast path added
 // without a test fails here.
 func TestCallbackFastPath_TableCoversSwitch(t *testing.T) {
+	if runtime.GOOS == "android" {
+		t.Skip("reads ffi/callback_fastpath.go, and the source tree is not on the Android device the test runs on")
+	}
 	src, err := os.ReadFile("callback_fastpath.go")
 	if err != nil {
 		t.Fatal(err)

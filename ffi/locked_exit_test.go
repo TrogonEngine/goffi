@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // TestCallThenLockedExit verifies that a goroutine can make a C call and then
@@ -23,6 +23,8 @@ func TestCallThenLockedExit(t *testing.T) {
 	switch runtime.GOOS {
 	case "linux":
 		libName = "libc.so.6"
+	case "android":
+		libName = "libc.so"
 	case "darwin":
 		libName = "libSystem.B.dylib"
 	case "freebsd":

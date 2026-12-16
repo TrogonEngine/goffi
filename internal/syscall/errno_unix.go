@@ -1,4 +1,4 @@
-//go:build ((linux && !(cgo && (android || goffi_cgo_dl)) && !(android && amd64)) || darwin || freebsd || netbsd) && (amd64 || arm64) && !goffi_static
+//go:build ((linux && !(cgo && (android || !goffi_dynimport)) && !(android && amd64)) || darwin || (freebsd && !(cgo && !goffi_dynimport && (amd64 || goffi_cgo_dl))) || netbsd) && (amd64 || arm64) && !goffi_static
 
 package syscall
 

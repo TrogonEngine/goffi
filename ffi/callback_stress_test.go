@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && (amd64 || arm64)
+//go:build (linux || darwin || freebsd || netbsd) && (amd64 || arm64) && !(android && amd64)
 
 package ffi
 
@@ -25,7 +25,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // cFn is a C function from the test library with its call interface

@@ -17,4 +17,4 @@ package amd64
 //
 // The conditions match ffi/fakecgo_unix.go; with CGO_ENABLED=1 runtime/cgo
 // provides all of this, and with nofakecgo another package does.
-import _ "github.com/go-webgpu/goffi/internal/fakecgo"
+import _ "github.com/trogonengine/goffi/internal/fakecgo"

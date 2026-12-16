@@ -21,7 +21,7 @@ import (
 // symbol "environ""). runtime/cgo exports them with //go:cgo_export_dynamic,
 // which the compiler accepts only in cgo-generated code and in packages
 // built with -std, so it used to take
-// -gcflags=github.com/go-webgpu/goffi/internal/fakecgo=-std.
+// -gcflags=github.com/trogonengine/goffi/internal/fakecgo=-std.
 //
 // Instead, environ_freebsd_amd64.syso and environ_freebsd_arm64.syso (built
 // from environ/ by environ/gen.sh) hold a function that loads the address of

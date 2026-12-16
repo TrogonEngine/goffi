@@ -1,4 +1,4 @@
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && (amd64 || arm64)
+//go:build (linux || darwin || freebsd || netbsd) && (amd64 || arm64) && !(android && amd64)
 
 package ffi
 
@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 const callbackFloatRegCount = 8

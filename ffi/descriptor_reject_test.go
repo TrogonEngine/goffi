@@ -6,7 +6,7 @@ package ffi
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Descriptors that cannot describe a C argument are rejected with an error.

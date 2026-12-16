@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/internal/dl"
+	"github.com/trogonengine/goffi/internal/dl"
 )
 
 // LoadLibrary loads a public Android shared library with eager, private

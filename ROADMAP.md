@@ -311,7 +311,7 @@ assembly and Go:
 | 3 | `internal/arch/<arch>/` | ABI argument classification + `Execute` mapping a `CallInterface` onto the register file |
 | 4 | `internal/fakecgo/asm_<arch>.s`, `trampolines_<arch>.s`, `abi_<arch>.h` | `crosscall2`, `threadentry`, `setg` and the C↔Go ABI shims — without these `CGO_ENABLED=0` cannot start at all |
 | 5 | `internal/dl/dl_stubs_<arch>.s`, `dl_wrappers_<arch>.s` | dlopen/dlsym bridge |
-| 6 | Callback trampolines | Or an explicit `NewCallback` failure, as android/arm64 does today |
+| 6 | Callback trampolines | Or an explicit `NewCallback` failure (the `nocb` tier) |
 
 ### Suggested sequencing
 

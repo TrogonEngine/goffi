@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	archamd64 "github.com/go-webgpu/goffi/internal/arch/amd64"
+	archamd64 "github.com/trogonengine/goffi/internal/arch/amd64"
 )
 
 // maxCallbacks is the maximum number of concurrent callbacks supported.
@@ -441,7 +441,7 @@ func setStructResult(a *callbackArgs, words [2]uintptr, sse [2]bool, n int) {
 // This variable is linked to the callbackTrampoline symbol defined in callback_amd64.s.
 // Using //go:linkname allows us to access the assembly symbol from Go code.
 //
-//go:linkname _callbackTrampoline github.com/go-webgpu/goffi/ffi.callbackTrampoline
+//go:linkname _callbackTrampoline github.com/trogonengine/goffi/ffi.callbackTrampoline
 var _callbackTrampoline byte
 var trampolineBaseAddr = uintptr(unsafe.Pointer(&_callbackTrampoline))
 

@@ -1,4 +1,4 @@
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && arm64
+//go:build (linux || darwin || freebsd || netbsd) && arm64
 
 #include "textflag.h"
 #include "go_asm.h"

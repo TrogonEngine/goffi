@@ -8,7 +8,7 @@ package amd64
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // A struct of 9-16 bytes whose second eightbyte is only padding, as

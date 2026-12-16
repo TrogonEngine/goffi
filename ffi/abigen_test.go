@@ -18,7 +18,7 @@ import (
 	"math/rand/v2"
 	"strings"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 type genScalar struct {

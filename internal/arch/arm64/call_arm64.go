@@ -13,8 +13,8 @@ import (
 	"runtime"
 	"unsafe"
 
-	gosyscall "github.com/go-webgpu/goffi/internal/syscall"
-	"github.com/go-webgpu/goffi/types"
+	gosyscall "github.com/trogonengine/goffi/internal/syscall"
+	"github.com/trogonengine/goffi/types"
 )
 
 // maxArgBytes bounds the size of one argument, as ffi.PrepareCallInterface

@@ -5,9 +5,9 @@
 
 // Command goffionly calls the C library through goffi with no other code that
 // calls C, so the link mode cmd/link picks for it is the one goffi's own
-// profile asks for. scripts/run-linktest.sh checks that a default Linux
-// CGO_ENABLED=1 build links internally, and a -tags goffi_cgo_dl one
-// externally.
+// profile asks for. scripts/run-linktest.sh checks that a default Linux or
+// FreeBSD CGO_ENABLED=1 build links externally (cgo loader), and a -tags
+// goffi_dynimport one internally.
 package main
 
 import (
