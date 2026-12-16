@@ -29,29 +29,74 @@ const smallStackWords = 16
 // smallArgs is how many arguments a call places without allocating.
 const smallArgs = 16
 
-// registersOnly reports whether every argument of cif goes in a register
-// of its own and the result does not come back through memory: at most six
-// arguments (six general and eight vector registers), none a struct. That
-// is most calls, and executeRegisters makes them without Execute's
-// classification, placements and stack area.
-func registersOnly(cif *types.CallInterface) bool {
-	if len(cif.ArgTypes) > sysvGPRs {
+// scalarsOnly reports whether every argument of cif is a scalar and the
+// result does not come back through memory. A scalar takes the next register
+// of its class (six general, eight vector) or, once those are gone, the next
+// stack word, so placing it needs no classification. That is most calls, and
+// executeScalars makes them without Execute's placements. With at most
+// sysvGPRs+smallStackWords arguments, at most smallStackWords go on the
+// stack.
+func scalarsOnly(cif *types.CallInterface) bool {
+	if len(cif.ArgTypes) > sysvGPRs+smallStackWords {
 		return false
 	}
 	if cif.ReturnType.Kind == types.StructType && sysvMemoryClass(cif.ReturnType) {
 		return false
 	}
 	for _, t := range cif.ArgTypes {
-		if t.Kind == types.StructType {
+		// Hand-built call interfaces can specify nonstandard sizes and
+		// alignments. Keep the general path's bounds and placement checks.
+		if t == nil || t.Kind <= types.VoidType || t.Kind > types.PointerType || t.Kind == types.StructType ||
+			t.Alignment > 8 || t.Size > 8 {
 			return false
 		}
 	}
 	return true
 }
 
-// executeRegisters is Execute for a call registersOnly accepts. The
-// registers go in the order Execute gives them otherwise: each class in
-// argument order.
+// executeScalars is Execute for any other call scalarsOnly accepts. The registers
+// and stack words go in the order Execute gives them otherwise: each
+// register class in argument order, then the stack in argument order.
+func (i *Implementation) executeScalars(
+	cif *types.CallInterface,
+	fn unsafe.Pointer,
+	rvalue unsafe.Pointer,
+	avalue []unsafe.Pointer,
+	errnoFn uintptr,
+) (cerrno uintptr, err error) {
+	var (
+		gpr        [sysvGPRs]uintptr
+		sse        [sysvSSEs]float64
+		stack      [smallStackWords]uintptr
+		ng, ns, nw int
+	)
+	for idx, t := range cif.ArgTypes {
+		w := scalarWord(t, avalue[idx])
+		if t.Kind == types.FloatType || t.Kind == types.DoubleType {
+			if ns < sysvSSEs {
+				*(*uintptr)(unsafe.Pointer(&sse[ns])) = w
+				ns++
+				continue
+			}
+		} else if ng < sysvGPRs {
+			gpr[ng] = w
+			ng++
+			continue
+		}
+		stack[nw] = w
+		nw++
+	}
+	ret, r2, fret, fret2, capturedErrno := gosyscall.CallNFloatErrno(uintptr(fn), gpr, sse, stack[:nw], errnoFn)
+	runtime.KeepAlive(avalue)
+	runtime.KeepAlive(rvalue)
+	return capturedErrno, i.finishReturn(cif, rvalue, ret, r2, fret, fret2)
+}
+
+// executeRegisters is Execute for a call scalarsOnly accepts with at most
+// sysvGPRs arguments, so that every one gets a register. The registers go
+// in the order Execute gives them otherwise: each class in argument order.
+// It is kept apart from executeScalars, whose stack area costs the
+// register-only calls a few percent.
 func (i *Implementation) executeRegisters(
 	cif *types.CallInterface,
 	fn unsafe.Pointer,
@@ -86,8 +131,11 @@ func (i *Implementation) Execute(
 	avalue []unsafe.Pointer,
 	errnoFn uintptr,
 ) (cerrno uintptr, err error) {
-	if registersOnly(cif) {
-		return i.executeRegisters(cif, fn, rvalue, avalue, errnoFn)
+	if scalarsOnly(cif) {
+		if len(cif.ArgTypes) <= sysvGPRs {
+			return i.executeRegisters(cif, fn, rvalue, avalue, errnoFn)
+		}
+		return i.executeScalars(cif, fn, rvalue, avalue, errnoFn)
 	}
 	// The stack area is sized before any value is placed, so an argument list
 	// that does not fit is an error, never a write past the area. A
