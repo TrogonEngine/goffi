@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // avalue must hold exactly one value per argument type. Fewer must be an error

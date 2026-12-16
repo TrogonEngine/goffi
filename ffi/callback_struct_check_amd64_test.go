@@ -10,7 +10,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // On Unix amd64 struct arguments reach the dispatcher, which copies raw C

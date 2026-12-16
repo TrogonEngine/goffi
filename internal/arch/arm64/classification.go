@@ -5,7 +5,7 @@ package arm64
 import (
 	"math"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 type classification struct {

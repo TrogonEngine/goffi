@@ -8,7 +8,7 @@ package amd64
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // A packed {uint8_t; float v[2];}: the array starts at offset 1, so every

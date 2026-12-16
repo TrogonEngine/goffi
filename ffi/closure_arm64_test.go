@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build ((linux && !android) || darwin || freebsd || netbsd) && arm64
+//go:build (linux || darwin || freebsd || netbsd) && arm64
 
 package ffi
 
@@ -11,8 +11,8 @@ import (
 	"structs"
 	"testing"
 
-	archarm64 "github.com/go-webgpu/goffi/internal/arch/arm64"
-	"github.com/go-webgpu/goffi/types"
+	archarm64 "github.com/trogonengine/goffi/internal/arch/arm64"
+	"github.com/trogonengine/goffi/types"
 )
 
 func TestDescriptorOf(t *testing.T) {

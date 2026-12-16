@@ -2,4 +2,4 @@
 
 package ffi
 
-import _ "github.com/go-webgpu/goffi/internal/arch/amd64"
+import _ "github.com/trogonengine/goffi/internal/arch/amd64"

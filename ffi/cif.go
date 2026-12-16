@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/go-webgpu/goffi/internal/arch"
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/internal/arch"
+	"github.com/trogonengine/goffi/types"
 )
 
 // ErrTooManyArguments is returned when the argument count exceeds the platform

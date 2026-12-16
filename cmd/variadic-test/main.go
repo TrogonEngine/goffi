@@ -13,7 +13,7 @@
 //
 // Usage:
 //
-//	go run github.com/go-webgpu/goffi/cmd/variadic-test
+//	go run github.com/trogonengine/goffi/cmd/variadic-test
 //
 // Exit code 0 = PASS, 1 = FAIL.
 package main
@@ -26,8 +26,8 @@ import (
 	"runtime"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/ffi"
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/ffi"
+	"github.com/trogonengine/goffi/types"
 )
 
 func main() {

@@ -77,9 +77,9 @@ require_source_pattern "$runtime_android_cgo" '^#define TLS_SLOT_APP 2$' 'Bionic
 require_source_pattern "$runtime_android_cgo" 'dlsym\(handle, "android_get_device_api_level"\)' 'Android API-level startup probe'
 
 # GOOS=android also satisfies linux build constraints. The shared fakecgo
-# wiring must therefore remain selected: iscgo=true admits outbound cgocall,
-# while the hooks satisfy the runtime paths enabled by that state. Public
-# Android callbacks are rejected separately in ffi.
+# wiring must therefore remain selected: iscgo=true admits outbound cgocall
+# and C-to-Go callbacks, while the hooks satisfy the runtime paths enabled by
+# that state.
 echo "Checking Android fakecgo runtime wiring"
 android_fakecgo_files=$(
 	GOOS=android GOARCH=arm64 CGO_ENABLED=0 \
@@ -187,13 +187,13 @@ for cgo in 0 1; do
 			echo "x_cgo_init trampoline clobbers an AAPCS64 input register" >&2
 			exit 1
 		fi
-		startup=$(go tool objdump -s '^github.com/go-webgpu/goffi/internal/fakecgo.x_cgo_init$' "$artifact")
-		grep -q 'CALL github.com/go-webgpu/goffi/internal/fakecgo.x_cgo_inittls' <<<"$startup" || {
+		startup=$(go tool objdump -s '^github.com/trogonengine/goffi/internal/fakecgo.x_cgo_init$' "$artifact")
+		grep -q 'CALL github.com/trogonengine/goffi/internal/fakecgo.x_cgo_inittls' <<<"$startup" || {
 			echo "x_cgo_init does not enter the Android TLS guard" >&2
 			exit 1
 		}
-		guard_line=$(grep -n 'CALL github.com/go-webgpu/goffi/internal/fakecgo.x_cgo_inittls' <<<"$startup" | head -n1 | cut -d: -f1)
-		call5_line=$(grep -n 'CALL github.com/go-webgpu/goffi/internal/fakecgo.call5.abi0' <<<"$startup" | head -n1 | cut -d: -f1 || true)
+		guard_line=$(grep -n 'CALL github.com/trogonengine/goffi/internal/fakecgo.x_cgo_inittls' <<<"$startup" | head -n1 | cut -d: -f1)
+		call5_line=$(grep -n 'CALL github.com/trogonengine/goffi/internal/fakecgo.call5.abi0' <<<"$startup" | head -n1 | cut -d: -f1 || true)
 		if [[ -n "$call5_line" && "$guard_line" -ge "$call5_line" ]]; then
 			echo "x_cgo_init reaches a Bionic call before the Android TLS guard" >&2
 			exit 1

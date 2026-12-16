@@ -6,7 +6,7 @@
 package amd64
 
 import (
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Argument layout for the System V AMD64 psABI (§3.2.3, "Parameter Passing"),

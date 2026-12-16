@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // PrepareCallInterface rejects hand-made descriptors whose size or alignment

@@ -3,7 +3,7 @@ package ffi
 import (
 	"testing"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 func BenchmarkPrepCIF(b *testing.B) {

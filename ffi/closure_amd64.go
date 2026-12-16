@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"unsafe"
 
-	archamd64 "github.com/go-webgpu/goffi/internal/arch/amd64"
-	"github.com/go-webgpu/goffi/types"
+	archamd64 "github.com/trogonengine/goffi/internal/arch/amd64"
+	"github.com/trogonengine/goffi/types"
 )
 
 // closure is a callback described by a CallInterface (NewClosure).

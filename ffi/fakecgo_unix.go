@@ -17,5 +17,5 @@ package ffi
 //   go build -tags nofakecgo ./...   # when purego is also in the dependency tree
 
 import (
-	_ "github.com/go-webgpu/goffi/internal/fakecgo"
+	_ "github.com/trogonengine/goffi/internal/fakecgo"
 )

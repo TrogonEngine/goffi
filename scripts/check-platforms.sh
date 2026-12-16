@@ -22,7 +22,7 @@
 
 set -uo pipefail
 
-MODULE="github.com/go-webgpu/goffi"
+MODULE="github.com/trogonengine/goffi"
 VERBOSE="${1:-}"
 
 cd "$(dirname "$0")/.."
@@ -52,10 +52,12 @@ TARGETS=(
   "netbsd/amd64|full|"
   "netbsd/arm64|full|"
 
+  # Android arm64 (preview) keeps its own deeper gate in
+  # check-android-arm64.sh (NDK probes, ELF checks) and runs the tests on an
+  # emulator (the android-emulator CI job). Here: build, link, trampoline.
+  "android/arm64|full|"
+
   # --- Tier 2: reduced capability ----------------------------------------
-  # Android arm64 keeps its own deeper gate in check-android-arm64.sh (NDK
-  # probes, ELF checks). Here we only prove it still compiles.
-  "android/arm64|nocb|"
   # windows/386 mirrors purego's own note 6: no ABI backend for 386, so
   # CallFunction is unavailable, but LoadLibrary/GetSymbol/NewCallback work.
   "windows/386|load|"
@@ -84,6 +86,7 @@ needs_asm_trampolines() {
   case "$1" in
     linux/amd64|linux/arm64|darwin/amd64|darwin/arm64) return 0 ;;
     freebsd/amd64|freebsd/arm64|netbsd/amd64|netbsd/arm64) return 0 ;;
+    android/arm64) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -102,7 +105,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/go-webgpu/goffi/ffi"
+	"github.com/trogonengine/goffi/ffi"
 )
 
 func main() {
@@ -178,7 +181,7 @@ for entry in "${TARGETS[@]}"; do
   fi
 
   if needs_asm_trampolines "${target}"; then
-    sym=$(go tool nm "${bin}" 2>/dev/null | awk '$3 == "github.com/go-webgpu/goffi/ffi.callbackTrampoline" {print $2}')
+    sym=$(go tool nm "${bin}" 2>/dev/null | awk '$3 == "github.com/trogonengine/goffi/ffi.callbackTrampoline" {print $2}')
     if [ "${sym}" != "T" ]; then
       echo "  ❌ ${target} ffi.callbackTrampoline is '${sym:-missing}', expected 'T'"
       echo "     The callback assembly is excluded by its build constraint on this"

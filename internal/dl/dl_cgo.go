@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build linux && cgo && (android || goffi_cgo_dl) && (amd64 || arm64) && !(android && amd64) && !goffi_static
+//go:build cgo && !goffi_static && (amd64 || arm64) && ((linux && (android || !goffi_dynimport) && !(android && amd64)) || (freebsd && !goffi_dynimport && (amd64 || goffi_cgo_dl)))
 
 package dl
 
 /*
-#cgo LDFLAGS: -ldl
+#cgo linux LDFLAGS: -ldl
 #include <dlfcn.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -48,8 +48,10 @@ static void goffi_cgo_free(char* value) {
 // <errno.h> declares the accessor under any feature-test macros, so a C
 // library without it fails the link instead of leaving errno capture off.
 static uintptr_t goffi_errno_addr(void) {
-#ifdef __ANDROID__
+#if defined(__ANDROID__)
 	return (uintptr_t)&__errno;
+#elif defined(__FreeBSD__)
+	return (uintptr_t)&__error;
 #else
 	return (uintptr_t)&__errno_location;
 #endif
@@ -59,8 +61,9 @@ import "C"
 
 import "fmt"
 
-// Dlopen uses an ordinary cgo call on Android when cgo is enabled, and on
-// Linux under -tags goffi_cgo_dl. A cgo binary is linked externally whenever
+// Dlopen uses an ordinary cgo call whenever cgo is enabled on Android, Linux
+// and FreeBSD (-tags goffi_dynimport keeps the dynamic-import stubs on Linux
+// and FreeBSD). A cgo binary is linked externally whenever
 // something asks for it (-linkmode=external, c-shared, c-archive, another cgo
 // package that cannot be linked internally), and the external linker cannot
 // resolve a hand-written branch to a cgo_import_dynamic symbol (SDYNIMPORT,
@@ -104,7 +107,8 @@ func takeDlerror(msg *C.char) string {
 }
 
 // ErrnoAddr returns the address of the errno accessor for the syscall
-// package: Bionic's __errno on Android, __errno_location on glibc.
+// package: Bionic's __errno on Android, __error on FreeBSD, __errno_location
+// on glibc.
 // The returned address is called by syscallN immediately after the target C
 // function, while execution remains on the same OS thread.
 func ErrnoAddr() uintptr {

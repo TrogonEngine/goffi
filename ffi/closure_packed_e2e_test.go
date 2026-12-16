@@ -10,8 +10,8 @@ import (
 	"testing"
 	"unsafe"
 
-	archamd64 "github.com/go-webgpu/goffi/internal/arch/amd64"
-	"github.com/go-webgpu/goffi/types"
+	archamd64 "github.com/trogonengine/goffi/internal/arch/amd64"
+	"github.com/trogonengine/goffi/types"
 )
 
 // #143: a packed {char; int32_t} has a misaligned member, so it has class

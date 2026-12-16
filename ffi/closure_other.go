@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Andrey Kolkov and GoGPU Contributors
 
-//go:build !(((linux && !android) || darwin || freebsd || netbsd) && (amd64 || arm64))
+//go:build !((linux || darwin || freebsd || netbsd) && (amd64 || arm64) && !(android && amd64))
 
 package ffi
 
-import "github.com/go-webgpu/goffi/types"
+import "github.com/trogonengine/goffi/types"
 
 // NewClosure returns a C function pointer whose arguments and result are
 // described by cif and that calls fn. It is implemented on Unix amd64 and

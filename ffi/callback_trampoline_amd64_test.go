@@ -11,7 +11,7 @@ import (
 	"unsafe"
 )
 
-//go:linkname _callbackDispatcher github.com/go-webgpu/goffi/ffi.callbackDispatcher
+//go:linkname _callbackDispatcher github.com/trogonengine/goffi/ffi.callbackDispatcher
 var _callbackDispatcher byte
 
 // Every one of the maxCallbacks trampoline entries loads its own index into

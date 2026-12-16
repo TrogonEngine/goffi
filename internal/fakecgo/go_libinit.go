@@ -54,8 +54,12 @@ func _cgo_try_pthread_create(thread *pthread_t, attr *pthread_attr_t, pfn unsafe
 	var err int
 
 	for tries = 0; tries < 20; tries++ {
-		// inlined this call because it ran out of stack when inlining was disabled
-		err = int(call5(pthread_createABI0, uintptr(unsafe.Pointer(thread)), uintptr(unsafe.Pointer(attr)), uintptr(pfn), uintptr(unsafe.Pointer(arg)), 0))
+		// inlined this call because it ran out of stack when inlining was disabled.
+		// pthread_create returns a C int: only the low 32 bits of X0/RAX are
+		// defined (AAPCS64 and System V leave the rest unspecified), so
+		// truncate before widening. Android's ARM translation returns it with
+		// garbage in the upper half, which read as a failure.
+		err = int(int32(call5(pthread_createABI0, uintptr(unsafe.Pointer(thread)), uintptr(unsafe.Pointer(attr)), uintptr(pfn), uintptr(unsafe.Pointer(arg)), 0)))
 		if err == 0 {
 			// inlined this call because it ran out of stack when inlining was disabled
 			call5(pthread_detachABI0, uintptr(*thread), 0, 0, 0, 0)

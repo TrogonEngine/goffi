@@ -6,6 +6,6 @@
 package syscall
 
 // Every Linux dl profile gives the call path the errno accessor the same way (see
-// internal/dl/surface_test.go): the default and goffi_cgo_dl profiles return
+// internal/dl/surface_test.go): the stub and cgo profiles return
 // its address, and goffi_static returns 0.
 var _ func() uintptr = ErrnoFnAddr
