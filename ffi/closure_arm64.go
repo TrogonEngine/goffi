@@ -11,8 +11,8 @@ import (
 	"runtime"
 	"unsafe"
 
-	archarm64 "github.com/go-webgpu/goffi/internal/arch/arm64"
-	"github.com/go-webgpu/goffi/types"
+	archarm64 "github.com/trogonengine/goffi/internal/arch/arm64"
+	"github.com/trogonengine/goffi/types"
 )
 
 // closure is a callback decoded from a CallInterface: one made by NewClosure,

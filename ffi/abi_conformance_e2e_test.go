@@ -24,7 +24,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // TestABIConformance_Generated checks goffi against the C compiler on

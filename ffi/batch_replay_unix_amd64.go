@@ -2,7 +2,7 @@
 
 package ffi
 
-import gosyscall "github.com/go-webgpu/goffi/internal/syscall"
+import gosyscall "github.com/trogonengine/goffi/internal/syscall"
 
 // replayBatch calls the replay routine with calls and n in DI and SI, through
 // the same System V path as every other call (runtime.cgocall).

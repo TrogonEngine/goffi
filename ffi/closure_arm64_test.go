@@ -11,8 +11,8 @@ import (
 	"structs"
 	"testing"
 
-	archarm64 "github.com/go-webgpu/goffi/internal/arch/arm64"
-	"github.com/go-webgpu/goffi/types"
+	archarm64 "github.com/trogonengine/goffi/internal/arch/arm64"
+	"github.com/trogonengine/goffi/types"
 )
 
 func TestDescriptorOf(t *testing.T) {

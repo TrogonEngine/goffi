@@ -14,7 +14,7 @@ import (
 	"sync"
 	"unsafe"
 
-	archarm64 "github.com/go-webgpu/goffi/internal/arch/arm64"
+	archarm64 "github.com/trogonengine/goffi/internal/arch/arm64"
 )
 
 // maxCallbacks is the maximum number of concurrent callbacks supported.
@@ -283,6 +283,6 @@ func callbackWrap(a *callbackArgs) {
 
 // trampolineBaseAddr is the address of the callback assembly trampoline table.
 //
-//go:linkname _callbackTrampoline github.com/go-webgpu/goffi/ffi.callbackTrampoline
+//go:linkname _callbackTrampoline github.com/trogonengine/goffi/ffi.callbackTrampoline
 var _callbackTrampoline byte
 var trampolineBaseAddr = uintptr(unsafe.Pointer(&_callbackTrampoline))

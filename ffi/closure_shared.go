@@ -8,7 +8,7 @@ package ffi
 import (
 	"unsafe"
 
-	"github.com/go-webgpu/goffi/types"
+	"github.com/trogonengine/goffi/types"
 )
 
 // Helpers shared by the closure decoders of the platforms that have one.

@@ -23,7 +23,7 @@
 //
 // # Usage
 //
-// Using fakecgo is easy: just import _ "github.com/go-webgpu/goffi/internal/fakecgo" and then
+// Using fakecgo is easy: just import _ "github.com/trogonengine/goffi/internal/fakecgo" and then
 // set the environment variable CGO_ENABLED=0.
 // The recommended usage is to prefer runtime/cgo if possible, but if
 // cross-compiling or fast build times are important, fakecgo is available.
