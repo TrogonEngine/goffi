@@ -38,6 +38,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  readme-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/check-go-version-statement
+
   # Linting - Fast fail on code quality issues
   lint:
     name: Lint
