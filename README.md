@@ -2,7 +2,7 @@
 
 Call native libraries from Go without a C compiler: structs, variadic functions and [callbacks](docs/CALLBACK_ABI.md) included.
 
-[Guide](https://trogonengine.github.io/guide/#goffi) · [All modules](https://trogonengine.github.io/#modules) · Fork of [go-webgpu/goffi](https://github.com/go-webgpu/goffi)
+[Documentation](https://trogonengine.github.io/docs/goffi/) · [All modules](https://trogonengine.github.io/docs/#modules) · Fork of [go-webgpu/goffi](https://github.com/go-webgpu/goffi)
 
 ## Install
 
