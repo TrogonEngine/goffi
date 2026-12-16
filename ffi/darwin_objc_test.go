@@ -89,10 +89,12 @@ func loadObjcRuntime(t *testing.T) *objcRuntime {
 			objcInitErr = err
 			return
 		}
-		rt.appKit, err = LoadLibrary("/System/Library/Frameworks/AppKit.framework/AppKit")
-		if err != nil {
-			objcInitErr = err
-			return
+		if runtime.GOOS != "ios" { // iOS has no AppKit
+			rt.appKit, err = LoadLibrary("/System/Library/Frameworks/AppKit.framework/AppKit")
+			if err != nil {
+				objcInitErr = err
+				return
+			}
 		}
 		rt.quartzCore, err = LoadLibrary("/System/Library/Frameworks/QuartzCore.framework/QuartzCore")
 		if err != nil {
@@ -422,18 +424,16 @@ func TestDarwinClassesAvailable(t *testing.T) {
 
 	classes := []string{
 		"NSObject",
-		"NSApplication",
-		"NSWindow",
-		"NSView",
-		"NSScreen",
 		"NSDate",
 		"NSString",
 		"NSAutoreleasePool",
-		"NSEvent",
 		"NSNotificationCenter",
 		"NSRunLoop",
 		"CALayer",
 		"CAMetalLayer",
+	}
+	if runtime.GOOS != "ios" { // AppKit classes
+		classes = append(classes, "NSApplication", "NSWindow", "NSView", "NSScreen", "NSEvent")
 	}
 
 	for _, name := range classes {
@@ -532,6 +532,9 @@ func TestDarwinNSNumberDoubleValue(t *testing.T) {
 }
 
 func TestDarwinNSScreenVisibleFrame(t *testing.T) {
+	if runtime.GOOS == "ios" {
+		t.Skip("NSScreen is AppKit, which iOS does not have")
+	}
 	if runtime.GOARCH != "arm64" {
 		t.Skip("struct return tests require arm64")
 	}
@@ -558,9 +561,13 @@ func TestDarwinNSScreenVisibleFrame(t *testing.T) {
 	})
 }
 
-func TestDarwinCoreGraphicsStructs(t *testing.T) {
+// A rectangle returned by value.
+func TestDarwinCGDisplayBounds(t *testing.T) {
 	if runtime.GOARCH != "arm64" {
-		t.Skip("struct argument/return tests require arm64")
+		t.Skip("struct return tests require arm64")
+	}
+	if runtime.GOOS == "ios" {
+		t.Skip("CGMainDisplayID is macOS only")
 	}
 
 	handle, err := LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
@@ -577,14 +584,6 @@ func TestDarwinCoreGraphicsStructs(t *testing.T) {
 	displayBounds, err := GetSymbol(handle, "CGDisplayBounds")
 	if err != nil {
 		t.Fatalf("GetSymbol(CGDisplayBounds) failed: %v", err)
-	}
-	pathCreateRect, err := GetSymbol(handle, "CGPathCreateWithRect")
-	if err != nil {
-		t.Fatalf("GetSymbol(CGPathCreateWithRect) failed: %v", err)
-	}
-	pathRelease, err := GetSymbol(handle, "CGPathRelease")
-	if err != nil {
-		t.Fatalf("GetSymbol(CGPathRelease) failed: %v", err)
 	}
 
 	displayIDCIF := &types.CallInterface{}
@@ -618,6 +617,29 @@ func TestDarwinCoreGraphicsStructs(t *testing.T) {
 	}
 	if bounds.Size.Width <= 0 || bounds.Size.Height <= 0 {
 		t.Fatalf("CGDisplayBounds = %+v, want positive size", bounds)
+	}
+}
+
+// A rectangle passed by value.
+func TestDarwinCGPathWithRect(t *testing.T) {
+	if runtime.GOARCH != "arm64" {
+		t.Skip("struct argument tests require arm64")
+	}
+
+	handle, err := LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+	if err != nil {
+		skipIfStatic(t, err)
+		t.Fatalf("LoadLibrary(CoreGraphics) failed: %v", err)
+	}
+	defer FreeLibrary(handle)
+
+	pathCreateRect, err := GetSymbol(handle, "CGPathCreateWithRect")
+	if err != nil {
+		t.Fatalf("GetSymbol(CGPathCreateWithRect) failed: %v", err)
+	}
+	pathRelease, err := GetSymbol(handle, "CGPathRelease")
+	if err != nil {
+		t.Fatalf("GetSymbol(CGPathRelease) failed: %v", err)
 	}
 
 	pathCIF := &types.CallInterface{}
@@ -737,6 +759,8 @@ func TestDarwinCAMetalLayerProperties(t *testing.T) {
 		}
 
 		objcCallVoid(t, rt, layer, selSetFramebufferOnly, objcArgBool(true))
-		objcCallVoid(t, rt, layer, selSetDisplaySyncEnabled, objcArgBool(true))
+		if runtime.GOOS != "ios" { // displaySyncEnabled is macOS only
+			objcCallVoid(t, rt, layer, selSetDisplaySyncEnabled, objcArgBool(true))
+		}
 	})
 }
