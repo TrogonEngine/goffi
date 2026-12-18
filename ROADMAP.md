@@ -268,7 +268,7 @@ GObject (GValue, the type system, reference counting) belongs to the binding lay
 - ✅ ARM64: **64 ns/op** (Apple M3 Pro)
 - ✅ **Verdict**: < 5% overhead for WebGPU operations (target achieved!)
 
-**Platform Support**: see the table in [README.md](README.md#platform-support) — how each target is verified (native CI runner, FreeBSD VM, cross-compile, preview).
+**Platform Support**: see the table in [Platform support](GETTING_STARTED.md#platform-support) — how each target is verified (native CI runner, FreeBSD VM, cross-compile, preview).
 
 **Requirements**:
 - ✅ Go 1.25+ (the `go` line in `go.mod`)

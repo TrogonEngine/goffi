@@ -351,7 +351,7 @@ Under `-tags goffi_static`, dynamic loading is unavailable: `LoadLibrary` / `Get
 | Dynamic FFI (default) | `CGO_ENABLED=0 go build` | yes | desktop GPU/GUI |
 | Static no-FFI | `CGO_ENABLED=0 go build -tags goffi_static` | no (`ErrStaticBuild`) | `FROM scratch`, air-gapped CLI |
 
-See README [Linking modes](../README.md#linking-modes-linux) and [ADR-001](./ADR-001-userspace-elf-loader.md). Helper: `scripts/check-elf-linking.sh`.
+See [Linking modes](../GETTING_STARTED.md#linking-modes-linux) and [ADR-001](./ADR-001-userspace-elf-loader.md). Helper: `scripts/check-elf-linking.sh`.
 
 **`CGO_ENABLED=1` on Linux and FreeBSD** ([#72](https://github.com/go-webgpu/goffi/issues/72)): goffi's `cgo_import_dynamic` stubs work only with the Go **internal** linker: `cmd/link` rejects a relocation from Go code to a dynamically imported symbol when it links externally (`cmd/link/internal/ld/data.go`; Darwin, OpenBSD, AIX and Solaris are exempt). So with cgo on, Linux and FreeBSD amd64 use a cgo bridge, `internal/dl/dl_cgo.go`, which calls `dlopen`, `dlsym` and the errno accessor (`__errno_location`, `__error` on FreeBSD, `__errno` on Android) through cgo, and every link mode works; goffi is then a cgo package, so the binary links externally by default. `-tags goffi_dynimport` keeps the stubs with cgo on (internal linking only). `CGO_ENABLED=0` always uses the stubs. On FreeBSD arm64 the bridge stays opt-in (`-tags goffi_cgo_dl`): Go links cgo binaries there externally with `-fuse-ld=bfd`, which needs binutils, while the stubs link internally with the base system alone. Elsewhere `goffi_cgo_dl`, the upstream opt-in tag for the bridge, is accepted and changes nothing; `goffi_static` with `goffi_cgo_dl` fails to compile.
 

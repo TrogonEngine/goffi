@@ -160,7 +160,7 @@ go func() { ffi.CallFunction(cif, ...) }()
 - ✅ Tests on native CI runners: Linux, Windows and macOS on amd64 and arm64; FreeBSD amd64 in VMs
 - ✅ C-backed end-to-end tests (struct sizes and classes, stack arguments, narrow integers, variadic, callbacks from C)
 
-**Current Status**: see the platform table in [README.md](README.md#platform-support). FreeBSD arm64 is cross-compiled only; Android arm64 is a guarded preview.
+**Current Status**: see the platform table in [Platform support](GETTING_STARTED.md#platform-support). FreeBSD arm64 is cross-compiled only; Android arm64 is a guarded preview.
 
 ### 4. Type Safety Violations
 
