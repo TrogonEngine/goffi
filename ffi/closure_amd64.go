@@ -19,6 +19,7 @@ type closure struct {
 	cif          types.CallInterface
 	fn           ClosureFunc
 	placements   []archamd64.SysVArg
+	wordArgs     bool // each argument fits one naturally aligned uint64
 	memoryResult bool
 	resultSSE    [2]bool
 	resultWords  int
@@ -62,8 +63,12 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 			alloc.GPR() // RDI holds the hidden result pointer.
 		}
 	}
+	c.wordArgs = true
 	for i, t := range cif.ArgTypes {
 		c.placements[i] = alloc.Place(t)
+		if t.Size > 8 || t.Alignment > 8 {
+			c.wordArgs = false
+		}
 	}
 	words := int(alloc.StackBytes() / 8)
 	if words > callbackMaxStackWords {
@@ -100,9 +105,20 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 	}
 
 	args := make([]unsafe.Pointer, len(c.cif.ArgTypes))
+	// Most scalar signatures can share a single allocation for their copies.
+	// Use a fresh slice on each call, including reentrant calls.
+	var slots []uint64
+	if c.wordArgs {
+		slots = make([]uint64, len(args))
+	}
 	for i, t := range c.cif.ArgTypes {
 		p := c.placements[i]
-		buf := alignedBuf(t.Size, t.Alignment)
+		var buf unsafe.Pointer
+		if c.wordArgs {
+			buf = unsafe.Pointer(&slots[i])
+		} else {
+			buf = alignedBuf(t.Size, t.Alignment)
+		}
 		dst := unsafe.Slice((*byte)(buf), t.Size)
 		if p.OnStack {
 			copy(dst, unsafe.Slice((*byte)(unsafe.Pointer(&frame[callbackStackBase+p.Word])), t.Size))

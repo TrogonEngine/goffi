@@ -107,3 +107,45 @@ func TestClosureConcurrentRegisterAndStackArgs(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestClosureReentrantWordCopies(t *testing.T) {
+	u := types.UInt64TypeDescriptor
+	cif := prepClosure(t, u, types.UInt8TypeDescriptor, u)
+	var idx uintptr
+	invoke := func(a, b uintptr) uintptr {
+		var frame [callbackStackBase]uintptr
+		frame[callbackSSERegs], frame[callbackSSERegs+1] = a, b
+		call := callbackArgs{index: idx, args: unsafe.Pointer(&frame)}
+		callbackWrap(&call)
+		if frame[callbackSSERegs] != a || frame[callbackSSERegs+1] != b {
+			t.Fatal("closure mutated caller frame")
+		}
+		return call.result
+	}
+	ptr, err := NewClosure(cif, func(ret unsafe.Pointer, args []unsafe.Pointer) {
+		if uintptr(args[0])%8 != 0 || uintptr(args[1])%8 != 0 || args[0] == args[1] {
+			t.Fatal("argument slots must be aligned and distinct")
+		}
+		first, second := (*uint64)(args[0]), (*uint64)(args[1])
+		if *first > 255 {
+			t.Fatal("narrow argument has stale high bytes")
+		}
+		if *first == 1 {
+			*first = 100
+			if got := invoke(2, 17); got != 19 {
+				t.Fatalf("nested call returned %d", got)
+			}
+			if *first != 100 || *second != 11 {
+				t.Fatal("nested call changed outer arguments")
+			}
+		}
+		*(*uint64)(ret) = *first + *second
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx = callbackIndex(ptr)
+	if got := invoke(0xff01, 11); got != 111 {
+		t.Fatalf("outer call returned %d", got)
+	}
+}
