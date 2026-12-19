@@ -149,3 +149,35 @@ func TestClosureReentrantWordCopies(t *testing.T) {
 		t.Fatalf("outer call returned %d", got)
 	}
 }
+
+func TestClosureMixedWordSpills(t *testing.T) {
+	// Exhaust both register banks, then spill one narrow value from each.
+	u, f := types.UInt16TypeDescriptor, types.FloatTypeDescriptor
+	cif := prepClosure(t, types.UInt64TypeDescriptor, u, f, u, f, u, f, u, f, u, f, u, f, u, f, f, f)
+	var frame [callbackStackBase + 2]uintptr
+	for i := range 6 {
+		frame[callbackSSERegs+i] = 0xffff0000 | uintptr(i+1)
+	}
+	for i := range 8 {
+		frame[i] = 0xffffffff00000000 | uintptr(101+i)
+	}
+	frame[callbackStackBase] = 0xffff0007
+	frame[callbackStackBase+1] = 0xffffffff0000006d
+	want := [...]uintptr{1, 101, 2, 102, 3, 103, 4, 104, 5, 105, 6, 106, 7, 107, 108, 109}
+	ptr, err := NewClosure(cif, func(ret unsafe.Pointer, args []unsafe.Pointer) {
+		for i, w := range want {
+			if got := *(*uintptr)(args[i]); got != w {
+				t.Errorf("argument %d = %#x, want %#x", i, got, w)
+			}
+		}
+		*(*uintptr)(ret) = 42
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := callbackArgs{index: callbackIndex(ptr), args: unsafe.Pointer(&frame)}
+	callbackWrap(&call)
+	if call.result != 42 {
+		t.Fatalf("result = %d, want 42", call.result)
+	}
+}

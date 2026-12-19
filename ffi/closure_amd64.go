@@ -14,12 +14,19 @@ import (
 	"github.com/trogonengine/goffi/types"
 )
 
+// A word argument comes from one saved register or stack word. On amd64
+// the low bytes hold the value and the upper bytes may be unspecified.
+type closureWord struct {
+	index int
+	mask  uintptr
+}
+
 // closure is a callback described by a CallInterface (NewClosure).
 type closure struct {
 	cif          types.CallInterface
 	fn           ClosureFunc
 	placements   []archamd64.SysVArg
-	wordArgs     bool // each argument fits one naturally aligned uint64
+	wordArgs     []closureWord // replaces placements for single-word signatures
 	memoryResult bool
 	resultSSE    [2]bool
 	resultWords  int
@@ -55,7 +62,7 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 		}
 	}
 	// The signature is immutable for the lifetime of this trampoline.
-	c := &closure{cif: *cif, fn: fn, placements: make([]archamd64.SysVArg, len(cif.ArgTypes))}
+	c := &closure{cif: *cif, fn: fn}
 	var alloc archamd64.SysVAllocator
 	if cif.ReturnType.Kind == types.StructType {
 		c.resultSSE, c.resultWords, c.memoryResult = archamd64.SysVClasses(cif.ReturnType)
@@ -63,13 +70,7 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 			alloc.GPR() // RDI holds the hidden result pointer.
 		}
 	}
-	c.wordArgs = true
-	for i, t := range cif.ArgTypes {
-		c.placements[i] = alloc.Place(t)
-		if t.Size > 8 || t.Alignment > 8 {
-			c.wordArgs = false
-		}
-	}
+	c.planArgs(&alloc)
 	words := int(alloc.StackBytes() / 8)
 	if words > callbackMaxStackWords {
 		return 0, &InvalidCallInterfaceError{Field: "ArgTypes", Index: -1,
@@ -90,6 +91,32 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 	return trampolineEntryAddr(idx), nil
 }
 
+func (c *closure) planArgs(alloc *archamd64.SysVAllocator) {
+	args := c.cif.ArgTypes
+	for _, t := range args {
+		if t.Size == 0 || t.Size > 8 || t.Alignment > 8 {
+			c.placements = make([]archamd64.SysVArg, len(args))
+			for i, arg := range args {
+				c.placements[i] = alloc.Place(arg)
+			}
+			return
+		}
+	}
+
+	c.wordArgs = make([]closureWord, len(args))
+	for i, t := range args {
+		p := alloc.Place(t)
+		index := p.Reg[0]
+		switch {
+		case p.OnStack:
+			index = callbackStackBase + p.Word
+		case !p.SSE[0]:
+			index += callbackSSERegs
+		}
+		c.wordArgs[i] = closureWord{index: index, mask: ^uintptr(0) >> (8 * (8 - t.Size))}
+	}
+}
+
 // closureWrap uses the placements computed by NewClosure. Each invocation
 // owns its buffers so concurrent and reentrant calls cannot interfere.
 func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
@@ -105,35 +132,14 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 	}
 
 	args := make([]unsafe.Pointer, len(c.cif.ArgTypes))
-	// Most scalar signatures can share a single allocation for their copies.
-	// Use a fresh slice on each call, including reentrant calls.
-	var slots []uint64
-	if c.wordArgs {
-		slots = make([]uint64, len(args))
-	}
-	for i, t := range c.cif.ArgTypes {
-		p := c.placements[i]
-		var buf unsafe.Pointer
-		if c.wordArgs {
-			buf = unsafe.Pointer(&slots[i])
-		} else {
-			buf = alignedBuf(t.Size, t.Alignment)
+	if c.wordArgs != nil {
+		slots := make([]uintptr, len(args))
+		for i, arg := range c.wordArgs {
+			slots[i] = frame[arg.index] & arg.mask
+			args[i] = unsafe.Pointer(&slots[i])
 		}
-		dst := unsafe.Slice((*byte)(buf), t.Size)
-		if p.OnStack {
-			copy(dst, unsafe.Slice((*byte)(unsafe.Pointer(&frame[callbackStackBase+p.Word])), t.Size))
-		} else {
-			var words [2]uintptr
-			for k := range p.N {
-				if p.SSE[k] {
-					words[k] = frame[p.Reg[k]]
-				} else {
-					words[k] = frame[callbackSSERegs+p.Reg[k]]
-				}
-			}
-			copy(dst, unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), min(t.Size, 16)))
-		}
-		args[i] = buf
+	} else {
+		c.copyAlignedArgs(args, frame)
 	}
 
 	c.fn(ret, args)
@@ -153,5 +159,27 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 		// integer unspecified, but clang relies on them being extended, as
 		// libffi's closures do.
 		a.result = extendInt(w, rt)
+	}
+}
+
+func (c *closure) copyAlignedArgs(args []unsafe.Pointer, frame []uintptr) {
+	for i, t := range c.cif.ArgTypes {
+		p := c.placements[i]
+		buf := alignedBuf(t.Size, t.Alignment)
+		dst := unsafe.Slice((*byte)(buf), t.Size)
+		if p.OnStack {
+			copy(dst, unsafe.Slice((*byte)(unsafe.Pointer(&frame[callbackStackBase+p.Word])), t.Size))
+		} else {
+			var words [2]uintptr
+			for k := range p.N {
+				if p.SSE[k] {
+					words[k] = frame[p.Reg[k]]
+				} else {
+					words[k] = frame[callbackSSERegs+p.Reg[k]]
+				}
+			}
+			copy(dst, unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), min(t.Size, 16)))
+		}
+		args[i] = buf
 	}
 }
