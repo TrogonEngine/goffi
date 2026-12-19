@@ -16,8 +16,12 @@ import (
 
 // closure is a callback described by a CallInterface (NewClosure).
 type closure struct {
-	cif types.CallInterface
-	fn  ClosureFunc
+	cif          types.CallInterface
+	fn           ClosureFunc
+	placements   []archamd64.SysVArg
+	memoryResult bool
+	resultSSE    [2]bool
+	resultWords  int
 }
 
 // NewClosure returns a C function pointer whose arguments and result are
@@ -49,7 +53,19 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 			return 0, &InvalidCallInterfaceError{Field: "ArgTypes", Reason: "not prepared (use PrepareCallInterface)", Index: i}
 		}
 	}
-	words := closureStackWords(cif)
+	// The signature is immutable for the lifetime of this trampoline.
+	c := &closure{cif: *cif, fn: fn, placements: make([]archamd64.SysVArg, len(cif.ArgTypes))}
+	var alloc archamd64.SysVAllocator
+	if cif.ReturnType.Kind == types.StructType {
+		c.resultSSE, c.resultWords, c.memoryResult = archamd64.SysVClasses(cif.ReturnType)
+		if c.memoryResult {
+			alloc.GPR() // RDI holds the hidden result pointer.
+		}
+	}
+	for i, t := range cif.ArgTypes {
+		c.placements[i] = alloc.Place(t)
+	}
+	words := int(alloc.StackBytes() / 8)
 	if words > callbackMaxStackWords {
 		return 0, &InvalidCallInterfaceError{Field: "ArgTypes", Index: -1,
 			Reason: "arguments need " + strconv.Itoa(words) + " stack words, at most " +
@@ -63,41 +79,20 @@ func NewClosure(cif *types.CallInterface, fn ClosureFunc) (uintptr, error) {
 	}
 	idx := callbacks.count
 	callbacks.entries[idx].Store(&callbackEntry{
-		cl: &closure{cif: *cif, fn: fn}, stackWords: words,
+		cl: c, stackWords: words,
 	})
 	callbacks.count++
 	return trampolineEntryAddr(idx), nil
 }
 
-// closureRetInMemory reports whether the result of cif goes to a buffer of
-// the caller's, whose address comes first, in RDI.
-func closureRetInMemory(cif *types.CallInterface) bool {
-	_, _, memory := archamd64.SysVClasses(cif.ReturnType)
-	return cif.ReturnType.Kind == types.StructType && memory
-}
-
-// closureStackWords returns how many stack words the arguments of cif take.
-func closureStackWords(cif *types.CallInterface) int {
-	var alloc archamd64.SysVAllocator
-	if closureRetInMemory(cif) {
-		alloc.GPR()
-	}
-	for _, t := range cif.ArgTypes {
-		alloc.Place(t)
-	}
-	return int(alloc.StackBytes() / 8)
-}
-
-// closureWrap decodes the arguments of a closure from the argument block,
-// with the allocator the call path places them with, calls its function and
-// puts the result in the return registers (or the caller's buffer).
+// closureWrap uses the placements computed by NewClosure. Each invocation
+// owns its buffers so concurrent and reentrant calls cannot interfere.
 func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
-	var alloc archamd64.SysVAllocator
 	rt := c.cif.ReturnType
 	var ret unsafe.Pointer
-	if closureRetInMemory(&c.cif) {
+	if c.memoryResult {
 		// The function writes the result straight to the caller's buffer.
-		sret := frame[callbackSSERegs+alloc.GPR()]
+		sret := frame[callbackSSERegs]
 		ret = *(*unsafe.Pointer)(unsafe.Pointer(&sret)) // go.dev/issue/58625
 		a.result = sret
 	} else {
@@ -106,7 +101,7 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 
 	args := make([]unsafe.Pointer, len(c.cif.ArgTypes))
 	for i, t := range c.cif.ArgTypes {
-		p := alloc.Place(t)
+		p := c.placements[i]
 		buf := alignedBuf(t.Size, t.Alignment)
 		dst := unsafe.Slice((*byte)(buf), t.Size)
 		if p.OnStack {
@@ -127,7 +122,7 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 
 	c.fn(ret, args)
 
-	if closureRetInMemory(&c.cif) {
+	if c.memoryResult {
 		return
 	}
 	w := *(*uintptr)(ret)
@@ -136,8 +131,7 @@ func closureWrap(a *callbackArgs, c *closure, frame []uintptr) {
 	case types.FloatType, types.DoubleType:
 		a.fresult = w
 	case types.StructType:
-		sse, n, _ := archamd64.SysVClasses(rt)
-		setStructResult(a, *(*[2]uintptr)(ret), sse, n)
+		setStructResult(a, *(*[2]uintptr)(ret), c.resultSSE, c.resultWords)
 	default:
 		// Integers and pointers. The ABI leaves the bits above a narrow
 		// integer unspecified, but clang relies on them being extended, as

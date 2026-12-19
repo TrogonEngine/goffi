@@ -38,6 +38,8 @@ var callbacks struct {
 type callbackEntry struct {
 	cl           *closure // descriptor-based callback instead of fn
 	memoryResult bool     // the caller supplies a result buffer in RDI
+	resultSSE    [2]bool
+	resultWords  int
 	fn           reflect.Value
 	fast         fastPathFunc // direct call for a fast-path signature, else nil
 	stackWords   int          // stack words of the arguments
@@ -117,30 +119,36 @@ func newCallback(fn any, fast bool) uintptr {
 
 	// Validate function signature
 	typ := val.Type()
-	stackWords := validateCallbackSignature(typ)
+	validateCallbackSignature(typ)
 
-	// Register callback in global registry
-	callbacks.mu.Lock()
-	defer callbacks.mu.Unlock()
-
-	if callbacks.count >= maxCallbacks {
-		panic("ffi: callback limit reached (2000 callbacks maximum)")
-	}
-
-	e := &callbackEntry{fn: val, stackWords: stackWords, params: make([]callbackParam, typ.NumIn())}
+	// The stack size and placements must come from the same allocation pass.
+	e := &callbackEntry{fn: val, params: make([]callbackParam, typ.NumIn())}
 	var alloc archamd64.SysVAllocator
-	e.memoryResult = callbackRetInMemory(typ)
-	if e.memoryResult {
-		alloc.GPR() // skip the hidden result pointer, as in callbackStackWords
+	if typ.NumOut() == 1 && typ.Out(0).Kind() == reflect.Struct {
+		e.resultSSE, e.resultWords, e.memoryResult = callbackStructClasses(typ.Out(0))
+		if e.memoryResult {
+			alloc.GPR() // RDI holds the hidden result pointer.
+		}
 	}
 	for i := range e.params {
 		t := typ.In(i)
 		e.params[i] = callbackParam{typ: t, kind: t.Kind(), p: placeCallbackArg(&alloc, t)}
 	}
+	e.stackWords = int(alloc.StackBytes() / 8)
+	if e.stackWords > callbackMaxStackWords {
+		panic("ffi: callback arguments need " + strconv.Itoa(e.stackWords) + " stack words, at most " +
+			strconv.Itoa(callbackMaxStackWords) + " are supported")
+	}
 	if fast && fastPlacementMatches(e.params) {
 		e.fast = newFastCallback(fn, val)
 	}
 
+	// Only slot assignment and publication need serialization.
+	callbacks.mu.Lock()
+	defer callbacks.mu.Unlock()
+	if callbacks.count >= maxCallbacks {
+		panic("ffi: callback limit reached (2000 callbacks maximum)")
+	}
 	idx := callbacks.count
 	callbacks.entries[idx].Store(e)
 	callbacks.count++
@@ -151,8 +159,7 @@ func newCallback(fn any, fast bool) uintptr {
 
 // validateCallbackSignature checks if a function type is valid for callbacks.
 // This function enforces the constraints required by the FFI calling convention.
-// It returns how many stack words the arguments occupy.
-func validateCallbackSignature(typ reflect.Type) int {
+func validateCallbackSignature(typ reflect.Type) {
 	// Validate input arguments
 	numIn := typ.NumIn()
 	for i := 0; i < numIn; i++ {
@@ -195,13 +202,6 @@ func validateCallbackSignature(typ reflect.Type) int {
 	default:
 		panic("ffi: callbacks can only return zero or one value")
 	}
-
-	words := callbackStackWords(typ)
-	if words > callbackMaxStackWords {
-		panic("ffi: callback arguments need " + strconv.Itoa(words) + " stack words, at most " +
-			strconv.Itoa(callbackMaxStackWords) + " are supported")
-	}
-	return words
 }
 
 // trampolineEntryAddr calculates the address of a specific trampoline entry.
@@ -268,7 +268,7 @@ func callbackWrap(a *callbackArgs) {
 	// the call path uses (internal/arch/amd64/layout_sysv.go), so an argument
 	// that does not fit in the registers left is read from the stack whole.
 	// The frame covers exactly the stack words the signature declares
-	// (counted by validateCallbackSignature), which the C caller wrote.
+	// (counted at registration), which the C caller wrote.
 	frame := unsafe.Slice((*uintptr)(a.args), callbackStackBase+e.stackWords)
 
 	if e.cl != nil {
@@ -377,7 +377,7 @@ func callbackWrap(a *callbackArgs) {
 		case reflect.Float64:
 			a.result = uintptr(math.Float64bits(ret.Float()))
 		case reflect.Struct:
-			callbackStructResult(a, ret, sret)
+			e.callbackStructResult(a, ret, sret)
 			return
 		}
 		// A scalar result goes to RAX and XMM0 alike: the caller reads the
@@ -386,22 +386,12 @@ func callbackWrap(a *callbackArgs) {
 	}
 }
 
-// callbackRetInMemory reports whether a callback of type typ returns a
-// struct through the buffer whose address the caller passes in RDI.
-func callbackRetInMemory(typ reflect.Type) bool {
-	if typ.NumOut() != 1 || typ.Out(0).Kind() != reflect.Struct {
-		return false
-	}
-	_, _, memory := callbackStructClasses(typ.Out(0))
-	return memory
-}
-
 // callbackStructResult returns the struct ret as the System V ABI does:
 // copied to the caller's buffer at sret, whose address goes back in RAX, or
 // for up to 16 bytes one eightbyte per register, INTEGER ones in RAX then
 // RDX and SSE ones in XMM0 then XMM1 (psABI §3.2.3), classified as for an
 // argument.
-func callbackStructResult(a *callbackArgs, ret reflect.Value, sret uintptr) {
+func (e *callbackEntry) callbackStructResult(a *callbackArgs, ret reflect.Value, sret uintptr) {
 	t := ret.Type()
 	v := reflect.New(t)
 	v.Elem().Set(ret)
@@ -415,8 +405,7 @@ func callbackStructResult(a *callbackArgs, ret reflect.Value, sret uintptr) {
 	}
 	var words [2]uintptr
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), 16), src)
-	sse, n, _ := callbackStructClasses(t)
-	setStructResult(a, words, sse, n)
+	setStructResult(a, words, e.resultSSE, e.resultWords)
 }
 
 // setStructResult puts the n eightbytes of a struct result in their return
@@ -496,10 +485,17 @@ func callbackStructClasses(t reflect.Type) (sse [2]bool, n int, memory bool) {
 		return sse, 0, true
 	}
 	n = int((sz + 7) / 8)
-	for i := range n {
-		start := uintptr(i) * 8
-		sse[i] = classifyEightbyte(t, start, min(start+8, sz))
-	}
+	// Walk both eightbytes together. INTEGER dominates SSE, and an
+	// eightbyte with no scalar fields is not SSE.
+	var integer [2]bool
+	walkScalarFields(t, 0, func(off uintptr, k reflect.Kind) bool {
+		i := off / 8
+		if k != reflect.Float32 && k != reflect.Float64 {
+			integer[i] = true
+		}
+		sse[i] = !integer[i]
+		return true
+	})
 	return sse, n, false
 }
 
@@ -513,26 +509,6 @@ func countClasses(sse [2]bool, n int) (ngpr, nsse int) {
 		}
 	}
 	return ngpr, nsse
-}
-
-// classifyEightbyte reports whether the eightbyte [startOff, endOff) of a
-// struct is SSE class: every scalar field that starts in it, at any nesting
-// depth, is float32 or float64 (psABI §3.2.3: the classes of the fields in an
-// eightbyte are merged and INTEGER wins). An eightbyte with no field is not SSE.
-func classifyEightbyte(structType reflect.Type, startOff, endOff uintptr) bool {
-	hasField, allFloat := false, true
-	walkScalarFields(structType, 0, func(off uintptr, k reflect.Kind) bool {
-		if off < startOff || off >= endOff {
-			return true
-		}
-		hasField = true
-		if k != reflect.Float32 && k != reflect.Float64 {
-			allFloat = false
-			return false
-		}
-		return true
-	})
-	return hasField && allFloat
 }
 
 // walkScalarFields calls fn with the offset (from base) and kind of every
@@ -607,17 +583,4 @@ func placeCallbackArg(alloc *archamd64.SysVAllocator, t reflect.Type) callbackPl
 		p.first = callbackStackBase + alloc.Stack(size, align)
 	}
 	return p
-}
-
-// callbackStackWords returns how many stack words the arguments of a callback
-// of type typ occupy.
-func callbackStackWords(typ reflect.Type) int {
-	var alloc archamd64.SysVAllocator
-	if callbackRetInMemory(typ) {
-		alloc.GPR() // RDI: the address of the struct result's buffer
-	}
-	for i := range typ.NumIn() {
-		placeCallbackArg(&alloc, typ.In(i))
-	}
-	return int(alloc.StackBytes() / 8)
 }
