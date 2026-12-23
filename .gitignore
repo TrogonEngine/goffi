@@ -81,3 +81,19 @@ go.work.sum
 /experiments/
 /QUICK_START*.md
 /RESEARCH*.md
+
+# Go
+*.pprof
+*.coverprofile
+__debug_bin*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local settings and editors
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
